@@ -262,7 +262,12 @@ RenderedPrompt RenderChat(std::span<const ext::ChatMessage> messages,
   const auto all = messages;
   std::string instructions;
   if (!messages.empty() && IsInstruction(messages.front())) {
-    instructions = Content(messages.front());
+    ext::ChatMessage first = messages.front();
+    // Gufo's own instruction with the schema, which the template's line
+    // replaces.
+    if (!options.response_schema.empty())
+      first.framing_suffix.clear();
+    instructions = Content(first);
     messages = messages.subspan(1);
   }
   RenderedPrompt out;

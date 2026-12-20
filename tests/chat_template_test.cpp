@@ -134,6 +134,25 @@ void TestResponseSchema() {
   const auto text = RenderChat(messages, {}, options).text;
   CHECK(text.find("json schema: {\"b\": 1.50, \"a\": [\"< |x|>\", {}]}\n\n"
                   "Reasoning strength: 512.") != std::string::npos);
+
+  // Gufo adds an instruction with the schema to the first system message, or
+  // in a new one. The template's line replaces it.
+  const std::string instruction = "Respond with JSON matching: " + schema;
+  ext::ChatMessage added{ext::ChatRole::kSystem, ""};
+  added.framing_suffix = instruction;
+  CHECK(RenderChat(std::vector{added, messages[0]}, {}, options).text == text);
+  ext::ChatMessage system{ext::ChatRole::kSystem, "Be brief."};
+  const auto brief =
+      RenderChat(std::vector{system, messages[0]}, {}, options).text;
+  CHECK(brief.find("Be brief.") != std::string::npos);
+  system.framing_suffix = "\n\n" + instruction;
+  CHECK(RenderChat(std::vector{system, messages[0]}, {}, options).text ==
+        brief);
+  // Without a schema, as for json_object, the template has no line and Gufo's
+  // instruction stays.
+  CHECK(RenderChat(std::vector{system, messages[0]}, {}, {})
+            .text.find("Be brief.\n\nRespond with JSON matching: ") !=
+        std::string::npos);
 }
 
 void TestOptions() {

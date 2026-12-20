@@ -21,7 +21,9 @@ struct ChatOptions {
   bool answer_directly{false};
   std::string current_date;  ///< "YYYY-MM-DD"; empty leaves the line out.
   /// The JSON schema the answer must follow, as ResponseSchema() returns it;
-  /// empty leaves the line out.
+  /// empty leaves the line out. The line replaces the instruction that Gufo
+  /// puts in the first message's framing_suffix, so the prompt has the schema
+  /// once.
   std::string response_schema;
 };
 

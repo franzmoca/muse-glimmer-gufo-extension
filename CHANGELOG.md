@@ -19,10 +19,9 @@ Built on Gufo v0.43.0 (`59699ad02`); needs extension API 0.3.116 or later.
 ### Fixes
 
 * **serving:** a request with a JSON schema now carries the chat template's
-  line about the schema in the system message. Before, the prompt had only
-  Gufo's own instruction with the schema, so the schema is now in the prompt
-  twice. This changes the prompt, and so the reply, of such requests; others
-  are unaffected.
+  line about the schema in the system message, in place of Gufo's own
+  instruction. This changes the prompt, and so the reply, of such requests;
+  others are unaffected.
 
 ### Performance
 
