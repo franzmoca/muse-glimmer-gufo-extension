@@ -12,6 +12,8 @@ namespace json = gufo::json;
 
 namespace {
 
+constexpr auto kAsParsed = json::Value::Numbers::kAsParsed;
+
 ext::ChatMessage Message(const json::Value& value) {
   static const std::map<std::string, ext::ChatRole> kRoles{
       {"system", ext::ChatRole::kSystem},
@@ -63,6 +65,7 @@ void TestFixtures() {
       {"high", gufo::ReasoningEffort::kHigh}};
   const auto fixture = test::LoadFixture("chat_template.json");
   CHECK(fixture.find("cases")->size() > 10);
+  std::size_t schemas = 0;
   for (const auto& value : fixture.find("cases")->items()) {
     std::vector<ext::ChatMessage> messages;
     for (const auto& message : value.find("messages")->items())
@@ -84,6 +87,8 @@ void TestFixtures() {
       reasoning.effort = efforts.at(effort);
     auto options = ResolveChatOptions(reasoning, !tools.empty());
     options.current_date = value.member_str("current_date");
+    if (const auto* format = value.find("response_format"))
+      options.response_schema = ResponseSchema(format->dump(kAsParsed), false);
     const auto got = RenderChat(messages, tools, options);
     const auto want = value.member_str("text");
     if (got.text != want) {
@@ -97,9 +102,38 @@ void TestFixtures() {
                    want.substr(at, 160).c_str());
       CHECK(false);
     }
+    schemas += got.text.find("must adhere to the following json schema:") !=
+               std::string::npos;
     CHECK(got.text.substr(got.messages_end) == "<|start|>assistant");
     CHECK(got.text.substr(0, got.system_end).ends_with("\"user\".<|eot|>"));
   }
+  CHECK(schemas == 2);  // json_object adds no line.
+}
+
+void TestResponseSchema() {
+  const std::string chat =
+      R"({"type": "json_schema", "json_schema": {"name": "p", "schema":)"
+      R"( {"b": 1.50, "a": ["<|x|>", {}]}}})";
+  const std::string schema = R"({"b": 1.50, "a": ["<|x|>", {}]})";
+  CHECK(ResponseSchema(chat, false) == schema);
+  // The Responses API's text.format has no "json_schema" level.
+  CHECK(ResponseSchema(
+            R"({"type": "json_schema", "name": "p", "schema": {"b": 1.50,)"
+            R"( "a": ["<|x|>", {}]}})",
+            true) == schema);
+  CHECK(ResponseSchema(chat, true).empty());
+  CHECK(ResponseSchema("", false).empty());
+  CHECK(ResponseSchema(R"({"type": "json_object"})", false).empty());
+  CHECK(
+      ResponseSchema(
+          R"({"type": "json_schema", "json_schema": {"schema": true}})", false)
+          .empty());
+  const std::vector<ext::ChatMessage> messages{{ext::ChatRole::kUser, "x"}};
+  ChatOptions options;
+  options.response_schema = schema;
+  const auto text = RenderChat(messages, {}, options).text;
+  CHECK(text.find("json schema: {\"b\": 1.50, \"a\": [\"< |x|>\", {}]}\n\n"
+                  "Reasoning strength: 512.") != std::string::npos);
 }
 
 void TestOptions() {
@@ -125,6 +159,7 @@ void TestOptions() {
 
 int main() {
   TestFixtures();
+  TestResponseSchema();
   TestOptions();
   return 0;
 }

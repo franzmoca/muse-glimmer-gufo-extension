@@ -16,6 +16,13 @@ Built on Gufo v0.43.0 (`59699ad02`); needs extension API 0.3.116 or later.
 * **drafting:** DFlash2, with the same replies as without.
 * **vision:** image input, with the encoder from the model's directory.
 
+### Fixes
+
+* **serving:** a request with a JSON schema now tells the model the schema in
+  the system message, as the chat template does. Before, only the grammar
+  enforced it. This changes the prompt, and so the reply, of such requests;
+  others are unaffected.
+
 ### Performance
 
 * **drafting:** a draft takes 11 ms instead of 27, and checking 16 tokens 70 ms
