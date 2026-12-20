@@ -183,13 +183,15 @@ def chat(args):
                          "age": {"type": "integer"}})
         r = server.ask(person, response_format=fields, **low)
         check("JSON schema", json.loads(r["text"]).keys() == {"name", "age"}, r)
-        # The template's line about the schema: 62 tokens for this one, counted
-        # with tokenizers on the template's own text.
+        # The template's line about the schema is 62 tokens for this one,
+        # counted with tokenizers on the template's own text. Gufo adds its own
+        # instruction with the schema to the system message (42 tokens here, in
+        # text_model_runner.cpp), so a request with the schema costs 104.
         plain = server.ask(person, max_tokens=1, **low)
         shaped = server.ask(person, max_tokens=1, response_format=fields, **low)
         plain, shaped = (r["usage"]["prompt_tokens"] for r in (plain, shaped))
         check(f"JSON schema in the prompt: {shaped - plain} tokens more",
-              shaped - plain == 62, (plain, shaped))
+              shaped - plain == 62 + 42, (plain, shaped))
         r = server.ask("How many primes are below 60? Think carefully.",
                        thinking_budget_tokens=20)
         used = r["usage"]["completion_tokens_details"]["reasoning_tokens"]

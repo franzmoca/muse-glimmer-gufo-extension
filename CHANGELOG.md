@@ -18,10 +18,11 @@ Built on Gufo v0.43.0 (`59699ad02`); needs extension API 0.3.116 or later.
 
 ### Fixes
 
-* **serving:** a request with a JSON schema now tells the model the schema in
-  the system message, as the chat template does. Before, only the grammar
-  enforced it. This changes the prompt, and so the reply, of such requests;
-  others are unaffected.
+* **serving:** a request with a JSON schema now carries the chat template's
+  line about the schema in the system message. Before, the prompt had only
+  Gufo's own instruction with the schema, so the schema is now in the prompt
+  twice. This changes the prompt, and so the reply, of such requests; others
+  are unaffected.
 
 ### Performance
 
