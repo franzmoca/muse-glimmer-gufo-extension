@@ -51,6 +51,23 @@ void TestActivations() {
   CHECK(kv == exact);
 }
 
+// Within 1e-6 of each other and far from zero, low / scale does not fit in
+// binary16. The widened scale keeps the group within the offset's binary16
+// precision of its inputs, instead of infinite.
+void TestKvNearlyConstant() {
+  for (const float base : {1.0F, -3.0F, 0.01F, 100.0F}) {
+    std::array<float, 32> kv;
+    kv.fill(base);
+    kv[0] += 0x1p-22F;
+    const auto exact = kv;
+    QuantizeKv(kv);
+    for (std::size_t i = 0; i < kv.size(); ++i) {
+      CHECK(std::isfinite(kv[i]));
+      CHECK(std::fabs(kv[i] - exact[i]) <= std::fabs(base) * 0x1p-10F);
+    }
+  }
+}
+
 void TestModel() {
   const test::TinyModel files;
   CHECK(ProbeMuseGlimmer(files.path.string()));
@@ -102,6 +119,7 @@ void TestRejects() {
 int main() {
   TestDecode();
   TestActivations();
+  TestKvNearlyConstant();
   TestModel();
   TestRejects();
   return 0;
