@@ -16,6 +16,8 @@ Built on Gufo main `107c2c2f` (v0.43.0-77, API 0.3.122); needs extension API
   to eight requests decoding together, and prompt reuse from memory and disk.
 * **drafting:** DFlash2, with the same replies as without.
 * **vision:** image input, with the encoder from the model's directory.
+* **models:** the download commands name the Hugging Face revisions: `a40eef96`
+  for the target and `1966a87a` for the drafter.
 
 ### Performance
 

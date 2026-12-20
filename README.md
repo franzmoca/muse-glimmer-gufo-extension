@@ -34,7 +34,10 @@ Maintainer: Francesco Moca ([@franzmoca](https://github.com/franzmoca)).
 | [Muse-Glimmer-1.5-30B-INT4](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4) | 14.95 GiB | Text model and vision encoder |
 | [Muse-Glimmer-1.5-30B-INT4-assistant](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4-assistant) | 1.63 GiB | DFlash2 drafter, optional |
 
-Meta's GGUF builds are not supported.
+The download commands below pin the latest revision of each repository on
+December 20, 2026. Meta's GGUF builds are not supported: their weights are not
+equal to these files'
+([measurement](https://github.com/mecattaf/muse-legacy-gufo-extension/blob/v0.5.0/docs/QAT.md#L31-L42), [MODEL.md](docs/models/muse-glimmer-1.5-30b/MODEL.md#model-files)).
 
 ## Quick start
 
@@ -62,8 +65,10 @@ Check out the Gufo revision in the table below first. A release is too old.
 Download the models and serve them with drafting:
 
 ```sh
-hf download meta-models/Muse-Glimmer-1.5-30B-INT4 --local-dir muse/INT4
-hf download meta-models/Muse-Glimmer-1.5-30B-INT4-assistant --local-dir muse/assistant
+hf download meta-models/Muse-Glimmer-1.5-30B-INT4 \
+  --revision a40eef960bfbb0afd41ced4ba1fc168f46d968bf --local-dir muse/INT4
+hf download meta-models/Muse-Glimmer-1.5-30B-INT4-assistant \
+  --revision 1966a87abdb368b106ae19d1382667ecf6d0b928 --local-dir muse/assistant
 ./result/bin/gufo serve llm --model muse/INT4 \
   --speculative dflash2 --dflash-model muse/assistant
 ```
