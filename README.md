@@ -39,7 +39,7 @@ Meta's GGUF builds are not supported.
 ## Quick start
 
 Build Gufo with the extension. The `flake.lock` pins the Gufo revision it was
-validated with:
+validated with (see [Gufo versions](#gufo-versions)):
 
 ```sh
 git clone https://github.com/franzmoca/muse-glimmer-gufo-extension
@@ -57,6 +57,8 @@ cmake --preset release -DGUFO_EXTENSION_DIRS=/path/to/muse-glimmer-gufo-extensio
 cmake --build --preset release --parallel 4
 ```
 
+Check out the Gufo revision in the table below first. A release is too old.
+
 Download the models and serve them with drafting:
 
 ```sh
@@ -68,6 +70,19 @@ hf download meta-models/Muse-Glimmer-1.5-30B-INT4-assistant --local-dir muse/ass
 
 `--model` is the directory, not a file. Without a drafter, the
 server decodes one token at a time.
+
+## Gufo versions
+
+The extension needs Gufo's extension API 0.3.116 or later. No Gufo release
+provides it yet: v0.43.0 has 0.3.111. Build Gufo from main until the next
+release. Revisions are named as `git describe` gives them: `v0.43.0-77` is 77
+commits after the v0.43.0 tag.
+
+| Gufo | Commit | API | Date | Result |
+| --- | --- | --- | --- | --- |
+| main (v0.43.0-77) | `107c2c2f` | 0.3.122 | 2026-12-20 | Pinned in `flake.nix`. Not run yet |
+| main (v0.43.0-34) | `59699ad02` | 0.3.116 | 2026-12-18 | Measured in [BENCHMARKS.md](docs/models/muse-glimmer-1.5-30b/BENCHMARKS.md) |
+| v0.43.0 | `b4ffa663` | 0.3.111 | 2026-12-17 | Below the API floor. Not tried |
 
 ## Image input
 
