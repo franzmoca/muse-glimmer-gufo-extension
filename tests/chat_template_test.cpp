@@ -60,7 +60,8 @@ void TestFixtures() {
   const std::map<std::string, gufo::ReasoningEffort> efforts{
       {"low", gufo::ReasoningEffort::kLow},
       {"medium", gufo::ReasoningEffort::kMedium},
-      {"high", gufo::ReasoningEffort::kHigh}};
+      {"high", gufo::ReasoningEffort::kHigh},
+      {"xhigh", gufo::ReasoningEffort::kXHigh}};
   const auto fixture = test::LoadFixture("chat_template.json");
   CHECK(fixture.find("cases")->size() > 10);
   for (const auto& value : fixture.find("cases")->items()) {
