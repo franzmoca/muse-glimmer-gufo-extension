@@ -1,57 +1,155 @@
 # Muse Glimmer 1.5 30B benchmarks
 
-AMD Ryzen AI MAX+ 395 (Radeon 8060S, `gfx1151`), 128 GB unified memory, Meta's
-INT4 safetensors and INT4 DFlash2 drafter, Gufo main `59699ad02` (v0.43.0-34).
-December 19, 2026,
-one run each unless noted.
+AMD Ryzen AI MAX+ 395 (Radeon 8060S, `gfx1151`), 128 GB unified memory. Release
+0.6.0 on Gufo v0.44.0 (`6162ae2b`), December 23, 2026, unless a section says
+otherwise. Speeds are tokens per second.
+
+## Registry benchmarks
+
+Measured through `gufo serve llm` with Gufo's `model-bench`, greedy, thinking
+off, one timed run per cell after a warm-up, a fresh server per table. The data
+is in [benchmarks.json](benchmarks.json), the settings in
+[bench.json](artifacts/bench.json). Each prompt has 2,048 new tokens and each
+reply 128. Prose is a mixed writing task; repetitive replies repeat text from
+the prompt, which is the best case for drafting.
+
+### One user, Meta's INT4
+
+| Tokens before | Prefill | Decode, no drafter | DFlash2, prose | DFlash2, repetitive |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 794 | 15.2 | 30.6 | 197 |
+| 4,096 | 756 | 15.2 | 28.9 | 169 |
+| 8,192 | 716 | 15.0 | 32.0 | 170 |
+| 16,384 | 695 | 14.9 | 28.8 | 167 |
+| 32,768 | 624 | 14.9 | 33.4 | 183 |
+| 65,536 | 537 | 14.6 | 28.6 | 173 |
+| 131,072 | 431 | 13.8 | 26.2 | 151 |
+| 262,144 | 301 | 12.5 | 24.3 | 116 |
+
+### One user, Unsloth's `UD-Q4_K_XL`
+
+| Tokens before | Prefill | Decode, no drafter | DFlash2, prose | DFlash2, repetitive |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 513 | 14.5 | 29.9 | 186 |
+| 4,096 | 493 | 14.4 | 29.8 | 162 |
+| 8,192 | 485 | 14.2 | 29.4 | 161 |
+| 16,384 | 459 | 14.2 | 29.7 | 158 |
+| 32,768 | 431 | 14.0 | 27.3 | 174 |
+
+### One user, Unsloth's `UD-IQ4_XS`
+
+| Tokens before | Prefill | Decode, no drafter | DFlash2, prose | DFlash2, repetitive |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 489 | 13.3 | 26.5 | 170 |
+| 4,096 | 460 | 13.3 | 27.4 | 164 |
+| 8,192 | 452 | 13.1 | 27.7 | 162 |
+| 16,384 | 444 | 13.1 | 30.5 | 145 |
+| 32,768 | 420 | 17.2[^lookup] | 26.7 | 160 |
+
+[^lookup]: Faster than the rows above because prompt lookup, which copies earlier
+    text and also works without a drafter, found something to copy in this reply.
+    Plain decoding at this depth takes about 13 tokens per second.
+
+The GGUF models were measured up to 32,768 tokens only.
+
+### Several users
+
+Tokens per second of all users together. Every reply was checked to be the same
+as when it runs alone without the drafter.
+
+Meta's INT4:
+
+| Users | No drafter | DFlash2, prose | DFlash2, repetitive |
+| ---: | ---: | ---: | ---: |
+| 1 | 15.2 | 33.2 | 197 |
+| 2 | 29.6 | 62.8 | 324 |
+| 4 | 55.7 | 108.8 | 408 |
+| 6 | 79.2 | 142.2 | 473 |
+| 8 | 100.3 | 164.7 | 461 |
+
+`UD-Q4_K_XL`:
+
+| Users | No drafter | DFlash2, prose | DFlash2, repetitive |
+| ---: | ---: | ---: | ---: |
+| 1 | 15.3 | 31.6 | 187 |
+| 2 | 29.5 | 60.0 | 328 |
+| 4 | 56.3 | 98.8 | 407 |
+| 6 | 79.3 | 126.3 | 466 |
+| 8 | 100.8 | 142.1 | 451 |
+
+`UD-IQ4_XS`:
+
+| Users | No drafter | DFlash2, prose | DFlash2, repetitive |
+| ---: | ---: | ---: | ---: |
+| 1 | 13.3 | 27.0 | 170 |
+| 2 | 25.8 | 51.1 | 296 |
+| 4 | 49.2 | 85.3 | 384 |
+| 6 | 69.9 | 99.7 | 423 |
+| 8 | 88.7 | 110.0 | 413 |
+
+### Startup and memory
+
+Time until the server answers, with the files not yet in memory, and the most GPU
+memory in use with one session of 262,144 tokens and no drafter. That includes the
+2.5 GiB in use before the server started:
+
+| Model | Ready | 2,048-token prompt | 4,096 more after 16,384 |
+| --- | ---: | ---: | ---: |
+| INT4 | 7.0 s | 20.4 GiB | 20.9 GiB |
+| UD-Q4_K_XL | 6.7 s | 23.2 GiB | 23.9 GiB |
+| UD-IQ4_XS | 6.9 s | 24.0 GiB | 24.6 GiB |
+
+### Changes to the driver
+
+`model-bench` ran with two changes for this model. Its timing, tolerances and
+reply checks are the original ones.
+
+- Meta's template opens a conversation with about 136 tokens of system text.
+  `model-bench` measures that once and subtracts it from every turn, which made
+  turns after a cached prefix too short. They get those tokens back.
+- Before a round of several users, the prompt is read once alone. With a drafter,
+  the first of several equal prompts is read whole while the others start from
+  its saved state and read one token. The two ways use different kernels and
+  round differently, with or without a drafter, so replies could differ in
+  wording. Now all users start from the saved state.
 
 ## Drafting, served
 
-`tools/check_serving.py drafting`: 400 tokens per reply through `gufo serve llm`,
-one prompt each, tok/s. Replies are identical with and without the drafter.
-[Output](artifacts/2026-12-19-kernels/serving.txt), also of the kernels before E8
-to E12.
+`tools/check_serving.py drafting` with Meta's INT4: 400 tokens per reply through
+`gufo serve llm`, one prompt each. Replies are identical with and without the
+drafter. [Output](artifacts/2026-12-23-release/checks.md#drafting)
 
 | Reply | Plain | DFlash2, greedy | DFlash2, temperature 0.8 |
 | --- | ---: | ---: | ---: |
-| Code | 15.2 | 87.3 | 66.2 |
-| Maths | 15.2 | 88.8 | 56.5 |
-| Prose | 15.2 | 26.0 | 26.5 |
+| Code | 15.4 | 78.8 | 77.3 |
+| Maths | 15.4 | 82.6 | 65.4 |
+| Prose | 15.4 | 25.5 | 24.1 |
 
-Code beside prose: 74.8 and 24.3 tok/s, against 14.9 each without drafting.
+Code beside prose: 77.9 and 25.2, against 15.0 each without drafting.
 
-## Requests at once
+On December 19 greedy code and maths ran at 87.3 and 88.8, and sampled replies
+slower than now. 0.2.0 gives the same greedy replies as 0.6.0 at 78.3, 82.1 and
+25.4, so 0.6.0 did not slow them down.
 
-`tools/bench_batch.py`, December 22, 2026 (E26, Gufo `6162ae2b`): tok/s of all requests together,
-greedy, with DFlash2, prompts of about 170 tokens; INT4 one run,
-`UD-IQ4_XS` the mean of two. Replies are the
-same at every width. [Output](artifacts/2026-12-22-batch/)
+## Long prompts, served
 
-| At once | INT4 code | INT4 prose | `UD-IQ4_XS` code | `UD-IQ4_XS` prose |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 | 41.7 | 23.5 | 25.2 | 16.5 |
-| 4 | 98.2 | 67.7 | 50.0 | 39.0 |
-| 8 | 125.0 | 80.9 | 62.4 | 52.8 |
+`tools/check_serving.py long`, with Meta's INT4 and drafting. A question after the
+first reuses the text from the prompt cache. Outputs of
+[both](artifacts/2026-12-23-release/checks.md#long) and of the
+[first length](artifacts/2026-12-23-release/checks.md#long-64500) repeated:
 
-The `UD-IQ4_XS` columns are from before E28, which fixed the GGUF drafter: one
-request now decodes code at 41.9 tok/s and prose at 20.8, four at 71.1 and 52.5
-(128 tokens each).
-
-## Text model
-
-`muse_glimmer_gpu_probe`, without drafting:
-
-| Depth | Prefill, 2,048 tokens | Decode | 8 tokens at once |
+| Prompt | Read | First answer after | Later answers after |
 | ---: | ---: | ---: | ---: |
-| 0 | 748 tok/s | 15.36 tok/s | 66.2 ms |
-| 16,384 | 653 tok/s | 14.89 tok/s | 69.4 ms |
-| 32,768 | 600 tok/s | 14.59 tok/s | 71.9 ms |
+| 64,063 tokens | 623 | 1 min 44 s | 2 to 5 s |
+| 247,443 tokens | 432 | 9 min 33 s | 7 to 11 s |
 
-Before E8, `gufo bench`, which adds sampling and the server, read 2,048 tokens
-at 729 tok/s and decoded at 14.4 tok/s. `gufo bench` ignores `-d` for
-extensions, so depths need the probe. While a long prompt is read, other
-requests get a token about every 290 ms. A repeated 14,578-token prompt starts
-from the cache in milliseconds instead of 21 seconds.
+How much is reused depends on where the last saved state falls. With a text 539
+tokens shorter, 47,104 tokens were reused instead of 63,488, and later answers
+took about 31 s.
+
+## Forward times
+
+Before 0.6.0, Meta's INT4.
 
 Milliseconds per forward with the drafter loaded (`muse_glimmer_draft_probe ...
 bench`):
@@ -67,44 +165,10 @@ These are from before E14, which made forwards at 262,000 tokens 10% (1 row) to
 17% (16 rows) faster; its table in [EXPERIMENTS.md](EXPERIMENTS.md) goes to
 1,000,000 tokens.
 
-## Long prompts, served
-
-`tools/check_serving.py long`, with drafting, measured before E8. A question after the first reuses
-the text from the prompt cache:
-
-| Prompt | Read | First answer after | Later answers after |
-| ---: | ---: | ---: | ---: |
-| 64,016 tokens | 568 tok/s | 115 s | 2 to 6 s |
-| 249,445 tokens | 369 tok/s | 11 min 17 s | 8 to 14 s |
-
-Answers are short, and decode at 28 to 46 tok/s at 64,016 tokens and 20 to 44 at
-249,445.
-
-## GGUF models
-
-`muse_glimmer_gpu_probe`, without drafting, December 21, 2026, on Unsloth's
-`Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf` (15.67 GB, mixed `Q4_K`/`Q5_K`/`IQ3_S`/`Q6_K`/`IQ4_XS`)
-and `Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf` (15.69 GB, `Q4_K`).
-
-| Model | Depth | Prefill, 2,048 tokens | Decode | 8 tokens | 16 tokens |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `UD-IQ4_XS` | 0 | 450.9 tok/s | 73.8 ms (13.55 tok/s) | 76.1 ms | 78.7 ms |
-| `UD-IQ4_XS` | 16,384 | 415.4 tok/s | 76.1 ms (13.14 tok/s) | 78.6 ms | 82.7 ms |
-| `UD-IQ4_XS` | 32,768 | 381.9 tok/s | 76.7 ms (13.03 tok/s) | 80.0 ms | 85.1 ms |
-| `UD-Q4_K_XL` | 0 | 438.9 tok/s | 74.2 ms (13.47 tok/s) | 76.1 ms | 78.7 ms |
-
-E27, December 23, 2026, made prefill at depth 0 faster by 16% (`UD-Q4_K_XL`, 510
-tok/s), 13% (`UD-IQ4_XS`, 491 tok/s) and 1% (INT4), and decoding with `UD-Q4_K_XL`
-by 6% (70.4 ms). The table is from before it. Upload now takes 1.1 to 1.3 s.
-
-Upload took 0.8 to 1.0 s. `UD-IQ4_XS` was faster than `UD-Q4_K_XL` and within
-12% of Meta's INT4 safetensors (`65.1 ms`) while achieving lower perplexity
-([QUALITY.md](QUALITY.md#gguf-models-ud-iq4_xs-and-ud-q4_k_xl)).
-
 ## llama.cpp
 
 `e922afc6e` (ROCm) with Meta's INT4 GGUF and DFlash drafter, December 18, 2026.
-Its prompts are not those of the table above.
+Its prompts are not those of the tables above, and it was not run again for 0.6.0.
 
 | Depth | Prefill | Decode |
 | ---: | ---: | ---: |
@@ -126,9 +190,3 @@ also uploads the weights, 0.7 s.
 | 1210 × 845 | 1204 × 840 | 1,290 | 19 ms | 777 ms |
 | 1920 × 1080 | 1932 × 1092 | 2,691 | 44 ms | 1,911 ms |
 | 4000 × 3000 | 2044 × 1540 | 4,015 | 220 ms | 3,418 ms |
-
-## Startup
-
-Before E8, with the files already in memory: 1.5 s; 8.2 s with `--cache-disk`, which hashes
-the weights, and 9.0 s with the drafter as well.
-Grouping the weights by rows has since added about 0.4 s.

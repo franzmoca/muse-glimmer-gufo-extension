@@ -1,7 +1,8 @@
 # Muse Glimmer 1.5 for Gufo
 
 Run Meta's **Muse Glimmer 1.5 30B** (dense, 1M context, vision, DFlash2
-drafting) on a single AMD Strix Halo, from Meta's own INT4 weights.
+drafting) on a single AMD Strix Halo, from Meta's own INT4 weights or Unsloth's
+GGUF files.
 
 This is a [Gufo](https://github.com/gufo-org/gufo) source extension: it builds
 into Gufo's OpenAI-compatible server, with its own HIP kernels for `gfx1151`.
@@ -13,16 +14,17 @@ into Gufo's OpenAI-compatible server, with its own HIP kernels for `gfx1151`.
 - **A complete server.** Gufo's text API with reasoning, native tool calls, JSON
   schemas, image input, and RAM and disk prompt caching.
 
-Served, 400 tokens per reply
+Meta's INT4, one user, tokens per second
 ([BENCHMARKS.md](docs/models/muse-glimmer-1.5-30b/BENCHMARKS.md)):
 
 | Reply | Plain | DFlash2 |
 | --- | ---: | ---: |
-| Code | 15.2 tok/s | 87.3 tok/s |
-| Maths | 15.2 tok/s | 88.8 tok/s |
-| Prose | 15.2 tok/s | 26.0 tok/s |
+| Code | 15.4 | 78.8 |
+| Maths | 15.4 | 82.6 |
+| Prose | 15.4 | 25.5 |
 
-Prompts are read at 748 tok/s.
+Prompts are read at 794 tokens per second. Eight users together get 165 on prose
+with DFlash2.
 
 Maintainer: Francesco Moca ([@franzmoca](https://github.com/franzmoca)).
 [Report bugs here](https://github.com/franzmoca/muse-glimmer-gufo-extension/issues).
@@ -35,13 +37,29 @@ Maintainer: Francesco Moca ([@franzmoca](https://github.com/franzmoca)).
 | [Muse-Glimmer-1.5-30B-INT4-assistant](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4-assistant) | 1.63 GiB | DFlash2 drafter, optional |
 
 The download commands below pin the latest revision of each repository on
-December 20, 2026. Meta's GGUF builds are not supported: their weights are not
-equal to these files'
-([measurement](https://github.com/mecattaf/muse-legacy-gufo-extension/blob/v0.5.0/docs/QAT.md#L31-L42), [MODEL.md](docs/models/muse-glimmer-1.5-30b/MODEL.md#model-files)).
+December 20, 2026.
+
+From [Unsloth's GGUF repository](https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF),
+`UD-Q4_K_XL` and `UD-IQ4_XS` are measured too, with its DFlash2 drafter for
+`--dflash-model` and its `mmproj` file for `--mmproj`. Meta's INT4 reads prompts
+about 1.5 times as fast. Meta's own GGUF is not measured
+([MODEL.md](docs/models/muse-glimmer-1.5-30b/MODEL.md#model-files)).
 
 ## Quick start
 
-Build Gufo with the extension. The `flake.lock` pins the Gufo revision it was
+Add the extension to an installed Gufo v0.44.0 or later from the
+[registry](https://github.com/gufo-org/gufo-extension):
+
+```sh
+gufo extension install muse_glimmer
+```
+
+It replaces `muse_glimmer` 0.5.0 and earlier, which are now
+[`muse_legacy`](https://github.com/mecattaf/muse-legacy-gufo-extension) and serve
+Muse Glimmer 1.0, the Jacobian lens and BF16 weights. The two can't be installed
+together.
+
+Or build Gufo with the extension. The `flake.lock` pins the Gufo revision it was
 validated with (see [Gufo versions](#gufo-versions)):
 
 ```sh
@@ -60,7 +78,7 @@ cmake --preset release -DGUFO_EXTENSION_DIRS=/path/to/muse-glimmer-gufo-extensio
 cmake --build --preset release --parallel 4
 ```
 
-Check out the Gufo revision in the table below first. A release is too old.
+Check out the Gufo revision in the table below first.
 
 Download the models and serve them with drafting:
 
@@ -73,21 +91,19 @@ hf download meta-models/Muse-Glimmer-1.5-30B-INT4-assistant \
   --speculative dflash2 --dflash-model muse/assistant
 ```
 
-`--model` is the directory, not a file. Without a drafter, the
-server decodes one token at a time.
+With an installed Gufo, run `gufo` instead of `./result/bin/gufo`. `--model` is
+the directory for Meta's INT4 and the file for a GGUF. Without a drafter, the
+server decodes one token at a time, except when it can copy earlier text.
 
 ## Gufo versions
 
-The extension needs Gufo's extension API 0.3.116 or later. No Gufo release
-provides it yet: v0.43.0 has 0.3.111. Build Gufo from main until the next
-release. Revisions are named as `git describe` gives them: `v0.43.0-77` is 77
-commits after the v0.43.0 tag.
+The extension needs Gufo's extension API 0.3.116 or later, which Gufo has since
+v0.44.0. Revisions are named as `git describe` gives them.
 
 | Gufo | Commit | API | Date | Result |
 | --- | --- | --- | --- | --- |
-| main (v0.43.0-77) | `107c2c2f` | 0.3.122 | 2026-12-20 | Pinned in `flake.nix`. All `muse_glimmer.*` tests and the `chat`, `drafting`, `images`, `cache` and `errors` serving checks pass; so do `gufo prompt`, `chat` and `bench`. Built with CMake in Gufo's dev shell and with `nix build` |
-| main (v0.43.0-34) | `59699ad02` | 0.3.116 | 2026-12-18 | Measured in [BENCHMARKS.md](docs/models/muse-glimmer-1.5-30b/BENCHMARKS.md) |
-| v0.43.0 | `b4ffa663` | 0.3.111 | 2026-12-17 | Below the API floor. Not tried |
+| main (v0.44.0-76) | `ae2856c3` | 0.3.127 | 2026-12-23 | Builds with `nix build`. Not tested further |
+| v0.44.0 | `6162ae2b` | 0.3.122 | 2026-12-20 | Pinned in `flake.nix`. All `muse_glimmer.*` tests and all serving checks pass with INT4, and the `drafting` check with both GGUFs. Measured in [BENCHMARKS.md](docs/models/muse-glimmer-1.5-30b/BENCHMARKS.md) |
 
 ## Releases
 
@@ -98,7 +114,7 @@ Its `flake.lock` pins the Gufo revision it was validated with, so a flake can
 pin a release, and Renovate can raise the tag:
 
 ```nix
-inputs.muse-glimmer.url = "github:franzmoca/muse-glimmer-gufo-extension/v0.1.0";
+inputs.muse-glimmer.url = "github:franzmoca/muse-glimmer-gufo-extension/v0.6.0";
 # packages: muse-glimmer.packages.x86_64-linux.default
 ```
 
@@ -107,9 +123,10 @@ pair the release was not checked with.
 
 ## Image input
 
-Send images as `image_url` parts with a data URL. The encoder is part of the
-model's directory, so leave `--mmproj` out. An image takes up to 4,096 tokens,
-about one per 28 × 28 pixels, and larger ones are scaled down.
+Send images as `image_url` parts with a data URL. The encoder is part of Meta's
+INT4 directory, so leave `--mmproj` out there; for a GGUF model, pass its `mmproj`
+file. An image takes up to 4,096 tokens, about one per 28 × 28 pixels, and larger
+ones are scaled down.
 
 The first image loads the encoder, which then keeps about 4 GB of memory. A
 1920 × 1080 image takes 2.3 seconds to encode. Video is not supported.
@@ -129,9 +146,9 @@ The first image loads the encoder, which then keeps about 4 GB of memory. A
 
 | Option | Default | |
 | --- | --- | --- |
-| `--context N` | 262,144 | Tokens a session holds, at most 1,048,576. The default takes 3.8 GB per session |
+| `--context N` | 262,144 | Tokens a session holds, at most 1,048,576. The default takes 1.3 GB per session |
 | `--speculative dflash2\|off` | `off` (`dflash2` with `--dflash-model`) | Draft with DFlash2 |
-| `--dflash-model PATH` | | The drafter's directory |
+| `--dflash-model PATH` | | The drafter: Meta's directory or a GGUF file |
 | `--cache-disk PATH` | | Keep prompts on disk. Hashes the weights at startup, about 7 seconds with the files in memory |
 
 ## Documentation

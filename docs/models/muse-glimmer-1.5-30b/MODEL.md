@@ -33,7 +33,7 @@ Meta trained it with the rounding it ships with:
 
 ## Model files
 
-Both are directories of packed INT4 safetensors, read as they are:
+Meta's releases are directories of packed INT4 safetensors, read as they are:
 
 | Directory | Revision | Size | Holds |
 | --- | --- | ---: | --- |
@@ -42,20 +42,24 @@ Both are directories of packed INT4 safetensors, read as they are:
 
 The full revisions are in the README's download commands.
 
-Meta's GGUF is not supported, because its weights are not the INT4 files'. Its
-Q4_K export keeps the INT4 codes and scales and re-encodes the offsets. Of 6,688
+GGUF files load too. Unsloth's `UD-Q4_K_XL` and `UD-IQ4_XS`, with its DFlash2
+drafter and `mmproj`, are the ones measured and checked
+([QUALITY.md](QUALITY.md#gguf-models-ud-iq4_xs-and-ud-q4_k_xl)).
+
+Meta's own GGUF loads since 0.2.0 but is not measured, and its weights are not
+the INT4 files'. Its Q4_K export keeps the INT4 codes and scales and re-encodes the offsets. Of 6,688
 sampled target blocks, 635 keep the offset exactly. After rounding to bfloat16,
 96.5% of sampled target weights and 77% of sampled drafter weights are equal.
 The sampling is 16 groups per matrix and covers language weights only, so it
 says nothing about replies or speed. It was made by the
 [muse-legacy extension](https://github.com/mecattaf/muse-legacy-gufo-extension/blob/v0.5.0/docs/QAT.md#L31-L42).
-This extension reads the INT4 files, as Meta trained them.
+Prefer the INT4 files, which are the weights as Meta trained them.
 
 ## Memory
 
 | | Size |
 | --- | --- |
-| A session's keys and values | 3.8 GB at the default context of 262,144, 14 GB at 1,048,576 |
+| A session's keys and values | 1.3 GB at the default context of 262,144, 4.7 GB at 1,048,576 |
 | Vision encoder | 3.7 to 4.0 GiB, from the first image on |
 
 A sliding layer keeps its keys and values in a ring. The ring is longer than
@@ -130,7 +134,7 @@ again when a kernel's speed changes.
 ## Vision
 
 Images only: Gufo's chat messages carry no video. The encoder's weights are in
-the model's directory, so there is no `--mmproj`. The first image uploads them.
+the model's directory, so INT4 takes no `--mmproj`. The first image uploads them.
 
 **Preparation.** `vision/resize` picks the grid of at most 4,096 tokens, 28 × 28
 pixels each, whose shape is closest to the image's, and stretches the image to

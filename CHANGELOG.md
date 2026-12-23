@@ -3,13 +3,23 @@
 Notable user-facing changes are recorded here. Versions follow `version` in
 [extension.json](extension.json).
 
-## Unreleased
+## 0.6.0 (2026-12-23)
+
+Built on Gufo `v0.44.0` (`6162ae2`, API 0.3.122); needs extension API 0.3.116
+or later.
+
+First release in the Gufo extension registry, where `muse_glimmer` 0.1.0 to
+0.5.0 were releases of another extension, now called
+[`muse_legacy`](https://github.com/mecattaf/muse-legacy-gufo-extension). This
+one serves Muse Glimmer 1.5 30B only: for Muse Glimmer 1.0, the Jacobian lens
+or BF16 weights, use `muse_legacy`. The two can't be installed together.
 
 ### Features
 
 * **windows:** the extension builds and runs on Windows. Loading Meta's INT4
   with the drafter takes 16.9 GiB of memory there at its peak instead of 29.1,
-  as pages copied to the GPU are released.
+  as pages copied to the GPU are released. Windows needs a Gufo newer than
+  v0.44.0, with [gufo#2329](https://github.com/gufo-org/gufo/pull/2329).
 
 ### Bug fixes
 
