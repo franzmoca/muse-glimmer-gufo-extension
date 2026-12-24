@@ -114,7 +114,7 @@ Its `flake.lock` pins the Gufo revision it was validated with, so a flake can
 pin a release, and Renovate can raise the tag:
 
 ```nix
-inputs.muse-glimmer.url = "github:franzmoca/muse-glimmer-gufo-extension/v0.6.0";
+inputs.muse-glimmer.url = "github:franzmoca/muse-glimmer-gufo-extension/v0.6.1";
 # packages: muse-glimmer.packages.x86_64-linux.default
 ```
 
