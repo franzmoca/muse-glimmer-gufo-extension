@@ -70,6 +70,7 @@ private:
   std::vector<std::string> bytes_;
   std::unordered_map<std::string, TokenId, Hash, std::equal_to<>> tokens_;
   std::unordered_map<std::string, TokenId, Hash, std::equal_to<>> special_;
+  std::size_t longest_special_{0};  ///< bytes
   std::unordered_map<std::uint64_t, Merge, Hash> merges_;
   std::array<TokenId, 256> byte_tokens_{};
 };

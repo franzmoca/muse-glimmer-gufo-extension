@@ -3,6 +3,31 @@
 Notable user-facing changes are recorded here. Versions follow `version` in
 [extension.json](extension.json).
 
+## Unreleased
+
+### Bug fixes
+
+* **images:** GGUF models see images right. The encoder rotated the wrong
+  components of the `mmproj` file's queries and keys, so shapes and their places
+  were misread: a square and a circle became diagonal stripes. Meta's INT4 was
+  not affected.
+* **cache:** with a GGUF model and `--cache-disk`, restarting with another
+  `--mmproj` no longer restores states computed with the previous one. States
+  saved with an `--mmproj` by 0.6.0 are not reused.
+* **images:** an `--mmproj` file with a tensor type that can't be decoded is
+  refused when the model loads. It ended the server at the first image.
+* **drafting:** a drafter with more than 64 layers is refused, instead of
+  writing out of bounds when its state is saved.
+* **tokenizer:** text with many `<|` no longer takes quadratic time.
+
+### Notes
+
+* Windows was tested only on Gufo `main` after v0.44.0, not on v0.44.0. The
+  problem fixed by [gufo#2329](https://github.com/gufo-org/gufo/pull/2329),
+  which 0.6.0 named as a requirement, is not in v0.44.0 either.
+* The Unicode data in `unicode_tables.cpp` is under the Unicode License v3,
+  whose text is now included.
+
 ## 0.6.0 (2026-12-23)
 
 Built on Gufo `v0.44.0` (`6162ae2`, API 0.3.122); needs extension API 0.3.116

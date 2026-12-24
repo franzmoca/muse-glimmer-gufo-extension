@@ -166,6 +166,7 @@ endif()
 
 install(FILES "${GUFO_EXTENSION_BUILD_ROOT}/LICENSE"
   "${GUFO_EXTENSION_BUILD_ROOT}/LICENSES/inkling2-gufo.txt"
+  "${GUFO_EXTENSION_BUILD_ROOT}/LICENSES/unicode-3.0.txt"
   DESTINATION share/licenses/gufo/extensions/muse_glimmer)
 
 # Encodes an image file with the oracle or the GPU; see

@@ -167,5 +167,7 @@ The first image loads the encoder, which then keeps about 4 GB of memory. A
 
 MIT, see [LICENSE](LICENSE). The pre-tokenizer and its Unicode tables come from
 Gufo's Inkling 2 support
-([LICENSES/inkling2-gufo.txt](LICENSES/inkling2-gufo.txt)). The weights are
+([LICENSES/inkling2-gufo.txt](LICENSES/inkling2-gufo.txt)). The data in those
+tables is under the Unicode License v3
+([LICENSES/unicode-3.0.txt](LICENSES/unicode-3.0.txt)). The weights are
 downloaded separately under Meta's terms (Apache 2.0, with a usage policy).

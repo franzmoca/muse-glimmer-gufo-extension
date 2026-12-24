@@ -1,16 +1,50 @@
-// Needs the checkpoint's tokenizer.json: set MUSE_GLIMMER_MODEL to its
-// directory. Skipped otherwise.
+// Mostly needs the checkpoint's tokenizer.json: set MUSE_GLIMMER_MODEL to its
+// directory. Reported as skipped otherwise, after the tests that do not.
 #include "tokenizer.hpp"
 
+#include <chrono>
 #include <cstdlib>
+#include <gufo/ext/gguf_reader.hpp>
 #include <sstream>
 
 #include "check.hpp"
 #include "fixture.hpp"
+#include "tiny_gguf.hpp"
 
 using namespace gufo::models::muse_glimmer;
 
+namespace {
+
+void TestSpecialTokens() {
+  std::string error;
+  const test::TinyTokenizerGguf files;
+  const auto reader = gufo::core::GgufReader::OpenFile(files.file, &error);
+  CHECK(reader);
+  const auto tokenizer = Tokenizer::FromGguf(*reader, &error);
+  if (!tokenizer)
+    std::fprintf(stderr, "%s\n", error.c_str());
+  CHECK(tokenizer);
+  using Ids = std::vector<TokenId>;
+  CHECK(tokenizer->Encode("ab<|x|>ab<|x|>") == (Ids{256, 257, 256, 257}));
+  CHECK(tokenizer->Encode("<|<|x|>") == (Ids{'<', '|', 257}));
+  CHECK(tokenizer->Encode("<|xx|>") == (Ids{'<', '|', 'x', 'x', '|', '>'}));
+  CHECK(tokenizer->Encode("<|x") == (Ids{'<', '|', 'x'}));
+
+  // Openings without a special token take linear time. Reading to the end of
+  // the text for each of these takes minutes.
+  std::string text;
+  for (int i = 0; i < 1'000'000; ++i)
+    text += "<|";
+  text += "|>";
+  const auto start = std::chrono::steady_clock::now();
+  CHECK(tokenizer->Encode(text).size() == text.size());
+  CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(20));
+}
+
+}  // namespace
+
 int main() {
+  TestSpecialTokens();
   std::string error;
   CHECK(!Tokenizer::Parse("{}", &error) && !error.empty());
   CHECK(!Tokenizer::FromDirectory("/nonexistent", &error));

@@ -38,6 +38,7 @@ DraftConfig ParseOrThrow(std::string_view text, const Config& target) {
           "Muse-Glimmer-1.5-30B-INT4-assistant repository)");
   DraftConfig c;
   c.num_layers = Positive(root, "num_hidden_layers");
+  Require(c.num_layers <= kMaxDraftLayers, "too many layers");
   c.hidden_size = Positive(root, "hidden_size");
   c.ffn_size = Positive(root, "intermediate_size");
   c.num_heads = Positive(root, "num_attention_heads");
@@ -123,6 +124,7 @@ DraftConfig FromGgufOrThrow(const core::GgufReader& reader,
   };
   DraftConfig c;
   c.num_layers = GgufCount(reader, key("block_count"));
+  Require(c.num_layers <= kMaxDraftLayers, "too many layers");
   c.hidden_size = GgufCount(reader, key("embedding_length"));
   c.ffn_size = GgufCount(reader, key("feed_forward_length"));
   c.num_heads = GgufCount(reader, key("attention.head_count"));

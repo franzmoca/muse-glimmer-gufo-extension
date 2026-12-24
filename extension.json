@@ -53,5 +53,6 @@
     "muse_glimmer_gpu_probe":       {"requires": ["hip", "testing"], "role": "test"},
     "muse_glimmer_reference_probe": {"requires": ["testing"], "role": "test"}
   },
-  "licenses": ["LICENSE", "LICENSES/inkling2-gufo.txt"]
+  "licenses": ["LICENSE", "LICENSES/inkling2-gufo.txt",
+               "LICENSES/unicode-3.0.txt"]
 }

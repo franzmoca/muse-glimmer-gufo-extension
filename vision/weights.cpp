@@ -153,6 +153,8 @@ std::optional<VisionConfig> VisionConfig::Parse(std::string_view json,
 
 void DecodeRow(const QuantizedMatrix& matrix, std::uint32_t row, float* out) {
   if (matrix.ggml_data != nullptr) {
+    if (matrix.interleaved_head != 0)
+      row = InterleavedRow(row, matrix.interleaved_head);
     const std::size_t row_bytes =
         core::EncodedSizeBytes(matrix.ggml_type, matrix.cols);
     if (!quant::DequantizeRow(matrix.ggml_type,
@@ -234,6 +236,11 @@ const core::GgufTensorInfo& GgufMat(const core::GgufReader& reader,
   if (!t->sized || t->dimensions.size() < 2 || t->dimensions[0] != cols ||
       t->dimensions[1] != rows || !GgufTrailingOnes(t->dimensions, 2))
     throw std::runtime_error("tensor " + name + " has an unexpected shape");
+  // The encoder decodes the rows on its threads, where a failure would end the
+  // process.
+  std::vector<float> row(cols);
+  if (!quant::DequantizeRow(t->type, t->data, row.data(), cols))
+    throw std::runtime_error("tensor " + name + " has an unsupported type");
   return *t;
 }
 
@@ -334,14 +341,23 @@ bool LoadGgufVision(const std::filesystem::path& file,
                         .ggml_data = static_cast<const std::uint8_t*>(t.data)};
       return {m, GgufVec(r, name + ".bias", rows)};
     };
+    // llama.cpp's converter stores the rows of queries and keys interleaved.
+    const auto rotated = [&](const std::string& name) {
+      VisionLinear out = linear(name, c.hidden_size, c.hidden_size);
+      out.weight.interleaved_head = c.HeadDim();
+      const std::vector<float> stored = out.bias;
+      for (std::uint32_t i = 0; i < c.hidden_size; ++i)
+        out.bias[i] = stored[InterleavedRow(i, c.HeadDim())];
+      return out;
+    };
     out->layers.reserve(c.num_layers);
     for (std::uint32_t i = 0; i < c.num_layers; ++i) {
       const std::string blk = "v.blk." + std::to_string(i) + ".";
       out->layers.push_back({
           .norm1 = norm(blk + "ln1"),
           .norm2 = norm(blk + "ln2"),
-          .q = linear(blk + "attn_q", c.hidden_size, c.hidden_size),
-          .k = linear(blk + "attn_k", c.hidden_size, c.hidden_size),
+          .q = rotated(blk + "attn_q"),
+          .k = rotated(blk + "attn_k"),
           .v = linear(blk + "attn_v", c.hidden_size, c.hidden_size),
           .o = linear(blk + "attn_out", c.hidden_size, c.hidden_size),
           .up = linear(blk + "ffn_up", c.ffn_size, c.hidden_size),

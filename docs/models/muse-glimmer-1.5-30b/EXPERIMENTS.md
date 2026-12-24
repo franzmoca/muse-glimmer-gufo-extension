@@ -33,6 +33,7 @@ One section per experiment, kept or not. Measurements are on Strix Halo
 | E26 | Two-tile GGUF kernels within 192 VGPRs and 32 KB of LDS; the GGUF draft head once for all sessions | `UD-IQ4_XS`: 32 rows 115.5 → 95 ms, a draft for four 36.7 → 26 ms; four requests at once +12% on 0.2.0; one row +0.3 ms | retained |
 | E27 | Prefill kernels unpack weights after they arrive; 8-byte headers for uniform `Q4_K` | 2,048 tokens: `UD-Q4_K_XL` 4,644 → 4,015 ms, `UD-IQ4_XS` 4,710 → 4,173 ms, INT4 2,627 → 2,595 ms; the same bits | retained |
 | E28 | GGUF drafter: rotary pairs of half-split rows, not interleaved ones | accepted drafts as with INT4; served code +50% (`UD-Q4_K_XL`) and +66% (`UD-IQ4_XS`), prose +24% and +25% | retained |
+| E29 | GGUF image encoder: rotary pairs of interleaved rows, not half-split ones | final rows 0.21 from INT4's instead of 1.06; GGUF models see images right | retained |
 
 ## E1: INT8 activations in the drafter
 
@@ -763,3 +764,31 @@ ABBA; replies are the same ([output](artifacts/2026-12-23-gguf-drafter/served.tx
 `muse_glimmer.drafter` now also drafts with the tiny drafter written as GGUF and
 compares it with the CPU reference on the INT4 one. With the old pairs it fails:
 scores are off by up to 2.28 instead of 0.04.
+
+## E29: the GGUF image encoder's rotary pairs
+
+December 24, 2026, on the pinned Gufo `6162ae2b`. Asked for the shapes in a picture
+of a red square and a blue circle, both GGUF models of 0.6.0 described diagonal
+stripes or arrows. INT4 answered right. The release's image checks had covered INT4
+only.
+
+Comparing Unsloth's `mmproj` with the encoder in Meta's INT4 files, every matrix of
+the first two layers and of the adapter has its rows in the same order, except the
+queries and keys: within a head of 96 they are Meta's rows 0, 48, 1, 49 and so on.
+The encoder rotates row `i` with row `i + 48`, so all 50 layers rotated the wrong
+pairs. This is E28 the other way round: the drafter's rows are half-split and were
+taken for interleaved. `DecodeRow` now reads those rows in Meta's order, for the CPU
+reference and the upload alike, and the biases are put in that order when loaded.
+
+Relative RMS difference of the final rows from those of Meta's INT4 encoder, on that
+picture:
+
+| | Before | After |
+| --- | ---: | ---: |
+| CPU reference | 1.057 | 0.205 |
+| GPU | 1.057 | 0.206 |
+
+The files are quantized differently; for scale, transformers in bfloat16 is at 0.18
+from itself in FP32. `check_serving.py images`, which now takes `--mmproj`, passes
+with both GGUF files ([output](artifacts/2026-12-24-gguf-images/images.txt)).
+`muse_glimmer.gguf` checks the order on a tiny `mmproj` and fails without the fix.

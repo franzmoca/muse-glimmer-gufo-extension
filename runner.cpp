@@ -999,7 +999,30 @@ std::string FingerprintFile(const std::filesystem::path& file) {
       {reinterpret_cast<const std::uint8_t*>(line.data()), line.size()});
 }
 
+/// Hash of a model given as a GGUF file or a directory.
+std::string FingerprintPath(const std::filesystem::path& path) {
+  std::error_code ignored;
+  return std::filesystem::is_regular_file(path, ignored) ? FingerprintFile(path)
+                                                         : Fingerprint(path);
+}
+
 }  // namespace
+
+std::string ArtifactFingerprint(const ext::TextRunnerOptions& options) {
+  const auto& given = options.disk_cache;
+  std::string out = given.model_artifact_fingerprint.empty()
+                        ? FingerprintPath(options.model_path)
+                        : given.model_artifact_fingerprint;
+  if (options.speculative.backend == ext::TextSpeculativeBackend::kDFlash)
+    out += "+" + (given.draft_model_artifact_fingerprint.empty()
+                      ? FingerprintPath(options.speculative.draft_model_path)
+                      : given.draft_model_artifact_fingerprint);
+  // A directory's own encoder is among its files. Images are identified by
+  // their pixels, so the state after one depends on the encoder's file too.
+  if (!options.vision_model_path.empty())
+    out += "+mmproj:" + FingerprintPath(options.vision_model_path);
+  return out;
+}
 
 std::shared_ptr<ext::TextModelRunner> CreateMuseGlimmerRunner(
     const ext::TextRunnerOptions& options, std::string* error) {
@@ -1077,23 +1100,8 @@ std::shared_ptr<ext::TextModelRunner> CreateMuseGlimmerRunner(
       return fail("the model's context is " +
                   std::to_string(config.context_length) + " tokens");
     const bool durable = !options.disk_cache.directory.empty();
-    std::string artifact;
-    if (durable) {
-      const auto& given = options.disk_cache;
-      artifact = given.model_artifact_fingerprint.empty()
-                     ? (is_gguf ? FingerprintFile(model_path)
-                                : Fingerprint(options.model_path))
-                     : given.model_artifact_fingerprint;
-      if (drafts) {
-        const std::filesystem::path draft_path(speculative.draft_model_path);
-        const bool draft_is_file =
-            std::filesystem::is_regular_file(draft_path, ignored);
-        artifact += "+" + (given.draft_model_artifact_fingerprint.empty()
-                               ? (draft_is_file ? FingerprintFile(draft_path)
-                                                : Fingerprint(draft_path))
-                               : given.draft_model_artifact_fingerprint);
-      }
-    }
+    const std::string artifact =
+        durable ? ArtifactFingerprint(options) : std::string();
     std::unique_ptr<DraftWeights> draft_weights;
     if (drafts) {
       draft_weights =

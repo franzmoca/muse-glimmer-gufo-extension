@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <gufo/ext/transfer_pool.hpp>
 #include <memory>
 #include <string>
@@ -15,6 +17,7 @@
 #include "check.hpp"
 #include "engine.hpp"
 #include "reference.hpp"
+#include "runner.hpp"
 #include "tiny_model.hpp"
 
 using namespace gufo::models::muse_glimmer;
@@ -396,9 +399,40 @@ void Run(const test::TinyModel& files, const test::TinyDraft* draft_files) {
   }
 }
 
+/// The disk cache may not take states of other files for its own.
+void TestArtifactFingerprint() {
+  const test::TinyFiles files(0);
+  const auto write = [&](const char* name, const char* text) {
+    std::ofstream(files.path / name) << text;
+    return (files.path / name).string();
+  };
+  gufo::ext::TextRunnerOptions options;
+  options.model_path = write("model.gguf", "model");
+  const std::string text_only = ArtifactFingerprint(options);
+  options.vision_model_path = write("mmproj.gguf", "one");
+  const std::string one = ArtifactFingerprint(options);
+  CHECK(one == ArtifactFingerprint(options) && one != text_only);
+  // Another file, or other contents under the same name.
+  options.vision_model_path = write("other.gguf", "two");
+  CHECK(ArtifactFingerprint(options) != one);
+  options.vision_model_path = write("mmproj.gguf", "two");
+  CHECK(ArtifactFingerprint(options) != one);
+  // Also when the host names the model.
+  options.disk_cache.model_artifact_fingerprint = "given";
+  const std::string given = ArtifactFingerprint(options);
+  write("mmproj.gguf", "three");
+  CHECK(ArtifactFingerprint(options) != given);
+  // A drafter is not an encoder.
+  options.vision_model_path.clear();
+  options.speculative.backend = gufo::ext::TextSpeculativeBackend::kDFlash;
+  options.speculative.draft_model_path = write("mmproj.gguf", "two");
+  CHECK(ArtifactFingerprint(options) != given);
+}
+
 }  // namespace
 
 int main() {
+  TestArtifactFingerprint();
   int devices = 0;
   if (hipGetDeviceCount(&devices) != hipSuccess || devices == 0)
     return 77;
