@@ -55,7 +55,7 @@ reply. These need the released weights:
 | Vision encoder | `tools/compare_vision.py --probe PROBE --model MODEL IMAGE` |
 | Sampling, drafting | `tools/check_serving.py ... drafting` |
 | Chat template, output stream, grammars | `tools/check_serving.py ... chat` |
-| Image prompts | `tools/check_serving.py ... images` |
+| Image prompts | `tools/check_serving.py ... images`, also with a GGUF model and its `--mmproj` |
 | Sessions, prompt cache | `tools/check_serving.py ... cache` |
 | Long contexts | `tools/check_serving.py ... --text TEXT long` |
 | Refused requests, streaming, stop strings | `tools/check_serving.py ... errors` |
@@ -72,8 +72,8 @@ small errors, so compare values before they are rounded (E4).
 
 Same host rules as the other extensions: `tuned-adm active` is
 `accelerator-performance`, never pin GPU clocks, a fresh server per arm, ABBA
-order, nothing built during timing runs, identical replies before reading
-timings, and noisy results reported as inconclusive.
+order, nothing built during timing runs, the same `--current-date` for every
+arm, identical replies before reading timings, and noisy results reported as inconclusive.
 
 ## Documentation
 

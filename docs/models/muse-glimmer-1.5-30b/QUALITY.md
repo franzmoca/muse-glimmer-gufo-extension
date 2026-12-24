@@ -14,6 +14,7 @@ and the gates are in [MODEL.md](MODEL.md#correctness-reference). December 19,
 | DFlash2 replies against plain decoding, ten replies, greedy and seeded | Identical |
 | CPU vision reference against transformers, FP32 | 7.4e-5 relative RMS |
 | GPU vision encoder against transformers, FP32 | 3.2e-2; transformers in bfloat16 is at 1.8e-1 |
+| Unsloth's `mmproj` against Meta's INT4 encoder, on the GPU | 2.1e-1 (E29); 1.06 up to 0.6.0 |
 | Image preparation | Same pixels as Pillow. Same grids as transformers on the sizes in `tests/fixtures/vision.json`, and on 5,947 of the 6,603 in `tests/fixtures/vision_smart_resize.txt`; the other 656 have two equally close grids, and `GridFor` takes the larger on all of them (578 differ from transformers) |
 | Tokenizer and chat template | Same as `tokenizers` and the checkpoint's template on the cases in `tests/fixtures/` |
 

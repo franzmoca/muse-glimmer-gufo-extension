@@ -54,6 +54,8 @@ struct DraftConfig {
       const core::GgufReader& reader, const Config& target, std::string* error);
 };
 
+/// Most layers of a drafter; the prompt cache copies them all at once.
+inline constexpr std::uint32_t kMaxDraftLayers = 64;
 /// Taps of the two-row convolutions: a row and the one before it.
 inline constexpr std::uint32_t kConvTaps = 2;
 

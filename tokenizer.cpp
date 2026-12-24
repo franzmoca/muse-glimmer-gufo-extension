@@ -139,6 +139,7 @@ std::unique_ptr<Tokenizer> Tokenizer::Parse(std::string_view text,
           spelling.find(kClose) != spelling.size() - 2)
         throw std::runtime_error("unsupported added token " + spelling);
       const TokenId id = place(Member(token, "id"), spelling);
+      out->longest_special_ = std::max(out->longest_special_, spelling.size());
       out->special_.emplace(std::move(spelling), id);
     }
     const auto& merges = Member(model, "merges").items();
@@ -200,6 +201,8 @@ std::unique_ptr<Tokenizer> Tokenizer::FromGguf(const core::GgufReader& reader,
             spelling.find(kClose) != spelling.size() - 2)
           throw std::runtime_error("unsupported control token " + spelling);
         out->bytes_[id] = spelling;
+        out->longest_special_ =
+            std::max(out->longest_special_, spelling.size());
         out->special_.emplace(std::move(spelling), token);
       } else if (types[id] == 1) {  // normal
         out->bytes_[id] = Unspell(tokens[id]);
@@ -313,18 +316,21 @@ std::vector<TokenId> Tokenizer::Encode(std::string_view text,
   std::size_t done = 0;
   std::size_t at = parse_special ? text.find(kOpen) : std::string_view::npos;
   while (at != std::string_view::npos) {
-    const std::size_t close = text.find(kClose, at + kOpen.size());
-    if (close == std::string_view::npos)
-      break;
-    const std::size_t end = close + kClose.size();
-    const auto found = special_.find(text.substr(at, end - at));
+    // No further than a special token reaches, or text with many openings
+    // would take quadratic time.
+    const std::string_view reach = text.substr(at, longest_special_);
+    const std::size_t close = reach.find(kClose, kOpen.size());
+    const auto found =
+        close == std::string_view::npos
+            ? special_.end()
+            : special_.find(reach.substr(0, close + kClose.size()));
     if (found == special_.end()) {
       at = text.find(kOpen, at + 1);
       continue;
     }
     EncodeText(text.substr(done, at - done), &out);
     out.push_back(found->second);
-    done = end;
+    done = at + found->first.size();
     at = text.find(kOpen, done);
   }
   EncodeText(text.substr(done), &out);

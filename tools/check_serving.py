@@ -92,7 +92,9 @@ class Server:
         self.process = subprocess.Popen(
             [args.gufo, "serve", "llm", "--model", args.model, "--host",
              "127.0.0.1", "--port", str(args.port), "--sessions", "2",
-             "--context", str(context), *options],
+             "--context", str(context),
+             *(("--mmproj", args.mmproj) if args.mmproj else ()),
+             *(("--current-date", args.date) if args.date else ()), *options],
             stdout=self.log, stderr=subprocess.STDOUT)
 
     def __enter__(self):
@@ -517,6 +519,8 @@ def main():
     parser.add_argument("--gufo", required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--draft", required=True)
+    parser.add_argument("--mmproj", help="the image encoder of a GGUF model")
+    parser.add_argument("--date", help="the date in the prompts, YYYY-MM-DD")
     parser.add_argument("--port", type=int, default=18431)
     parser.add_argument("--text", help="a long plain text, for the long check")
     parser.add_argument("--lengths", type=int, nargs="+",

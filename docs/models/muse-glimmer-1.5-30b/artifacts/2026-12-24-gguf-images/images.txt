@@ -1,0 +1,29 @@
+# check_serving.py images, with --mmproj mmproj-Muse-Glimmer-1.5-30B-BF16.gguf
+
+## UD-Q4_K_XL
+ok   plain: one image
+ok   plain: second turn, 491 of 508 tokens reused
+ok   plain: another image of the same size
+ok   plain: two images
+ok   plain: beside another chat
+ok   drafted: one image
+ok   drafted: second turn, 491 of 508 tokens reused
+ok   drafted: another image of the same size
+ok   drafted: two images
+ok   drafted: beside another chat
+ok   the same reply with and without drafting
+ok   no protocol marker in any reply
+
+## UD-IQ4_XS
+ok   plain: one image
+ok   plain: second turn, 491 of 508 tokens reused
+ok   plain: another image of the same size
+ok   plain: two images
+ok   plain: beside another chat
+ok   drafted: one image
+ok   drafted: second turn, 491 of 508 tokens reused
+ok   drafted: another image of the same size
+ok   drafted: two images
+ok   drafted: beside another chat
+ok   the same reply with and without drafting
+ok   no protocol marker in any reply

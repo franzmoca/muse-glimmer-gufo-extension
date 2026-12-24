@@ -216,7 +216,7 @@
       "--think",
       "off",
       "--max-pending-per-client",
-      "8"
+      "8", "--current-date", "2026-12-23"
     ],
     "readiness": "/ready"
   },

@@ -13,6 +13,9 @@ namespace gufo::models::muse_glimmer {
 /// What the template writes for an image.
 inline constexpr std::string_view kImagePlaceholder = "<|patch|>";
 
+/// Whether `text` is a date as the template writes it, "YYYY-MM-DD".
+[[nodiscard]] bool IsDate(std::string_view text);
+
 struct ChatOptions {
   /// The template's "Reasoning strength": 8, 32, 256 or 512.
   int reasoning_strength{512};

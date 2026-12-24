@@ -135,6 +135,8 @@ again when a kernel's speed changes.
 
 Images only: Gufo's chat messages carry no video. The encoder's weights are in
 the model's directory, so INT4 takes no `--mmproj`. The first image uploads them.
+An `mmproj` file holds the query and key rows of each head interleaved, and
+`DecodeRow` gives them in Meta's order (E29).
 
 **Preparation.** `vision/resize` picks the grid of at most 4,096 tokens, 28 × 28
 pixels each, whose shape is closest to the image's, and stretches the image to

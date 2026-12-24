@@ -1,6 +1,7 @@
 #include "chat_template.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <gufo/ext/json.hpp>
 #include <stdexcept>
 #include <utility>
@@ -213,6 +214,27 @@ std::string ToolName(std::span<const ext::ChatMessage> messages,
 }
 
 }  // namespace
+
+bool IsDate(std::string_view text) {
+  if (text.size() != 10 || text[4] != '-' || text[7] != '-')
+    return false;
+  int parts[3] = {0, 0, 0};
+  std::size_t part = 0;
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    if (i == 4 || i == 7) {
+      ++part;
+      continue;
+    }
+    if (text[i] < '0' || text[i] > '9')
+      return false;
+    parts[part] = 10 * parts[part] + (text[i] - '0');
+  }
+  return std::chrono::year_month_day(
+             std::chrono::year(parts[0]),
+             std::chrono::month(static_cast<unsigned>(parts[1])),
+             std::chrono::day(static_cast<unsigned>(parts[2])))
+      .ok();
+}
 
 std::string ResponseSchema(std::string_view response_format_json,
                            bool responses) {

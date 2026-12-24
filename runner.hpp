@@ -12,6 +12,11 @@ namespace gufo::models::muse_glimmer {
 [[nodiscard]] std::shared_ptr<ext::TextModelRunner> CreateMuseGlimmerRunner(
     const ext::TextRunnerOptions& options, std::string* error);
 
+/// Names the contents of every file a saved state depends on: the model, its
+/// drafter and its image encoder.
+[[nodiscard]] std::string ArtifactFingerprint(
+    const ext::TextRunnerOptions& options);
+
 }  // namespace gufo::models::muse_glimmer
 
 #endif  // GUFO_MODELS_MUSE_GLIMMER_RUNNER_HPP_

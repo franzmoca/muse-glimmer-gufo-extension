@@ -146,13 +146,14 @@ public:
   /// `vision` is null for a model without an image encoder.
   Runner(std::shared_ptr<Engine> engine, std::unique_ptr<Tokenizer> tokenizer,
          std::unique_ptr<vision::Encoder> vision, cache::Identity identity,
-         bool durable, std::string model_id)
+         bool durable, std::string model_id, std::string fixed_date)
       : engine_(std::move(engine)),
         vision_(std::move(vision)),
         tokenizer_(std::move(tokenizer)),
         identity_(std::move(identity)),
         durable_(durable),
         model_id_(std::move(model_id)),
+        fixed_date_(std::move(fixed_date)),
         start_(Special("<|start|>")),
         message_(Special("<|message|>")),
         eom_(Special("<|eom|>")),
@@ -529,10 +530,10 @@ private:
       return {};
     return request.tools;
   }
-  static RenderedPrompt Render(const ext::ChatRequest& request) {
+  [[nodiscard]] RenderedPrompt Render(const ext::ChatRequest& request) const {
     const auto tools = Tools(request);
     auto options = ResolveChatOptions(request.reasoning, !tools.empty());
-    options.current_date = Today();
+    options.current_date = fixed_date_.empty() ? Today() : fixed_date_;
     options.response_schema = ResponseSchema(request.response_format_json,
                                              request.response_format_responses);
     return RenderChat(request.messages, tools, options);
@@ -946,6 +947,7 @@ private:
   cache::Identity identity_;
   bool durable_;
   std::string model_id_;
+  std::string fixed_date_;  ///< --current-date; empty for the day's own
   TokenId start_, message_, eom_, eot_, end_of_text_;
   std::vector<TokenId> close_thought_, close_into_answer_;
   vision::ImageTokens image_tokens_;
@@ -999,7 +1001,30 @@ std::string FingerprintFile(const std::filesystem::path& file) {
       {reinterpret_cast<const std::uint8_t*>(line.data()), line.size()});
 }
 
+/// Hash of a model given as a GGUF file or a directory.
+std::string FingerprintPath(const std::filesystem::path& path) {
+  std::error_code ignored;
+  return std::filesystem::is_regular_file(path, ignored) ? FingerprintFile(path)
+                                                         : Fingerprint(path);
+}
+
 }  // namespace
+
+std::string ArtifactFingerprint(const ext::TextRunnerOptions& options) {
+  const auto& given = options.disk_cache;
+  std::string out = given.model_artifact_fingerprint.empty()
+                        ? FingerprintPath(options.model_path)
+                        : given.model_artifact_fingerprint;
+  if (options.speculative.backend == ext::TextSpeculativeBackend::kDFlash)
+    out += "+" + (given.draft_model_artifact_fingerprint.empty()
+                      ? FingerprintPath(options.speculative.draft_model_path)
+                      : given.draft_model_artifact_fingerprint);
+  // A directory's own encoder is among its files. Images are identified by
+  // their pixels, so the state after one depends on the encoder's file too.
+  if (!options.vision_model_path.empty())
+    out += "+mmproj:" + FingerprintPath(options.vision_model_path);
+  return out;
+}
 
 std::shared_ptr<ext::TextModelRunner> CreateMuseGlimmerRunner(
     const ext::TextRunnerOptions& options, std::string* error) {
@@ -1022,6 +1047,13 @@ std::shared_ptr<ext::TextModelRunner> CreateMuseGlimmerRunner(
       return fail(
           "the image encoder is in the model directory; "
           "leave --mmproj out");
+    }
+    std::string fixed_date;
+    if (const auto* date = ext::FindOption<std::string>(
+            options.provider_options, "--current-date")) {
+      if (!IsDate(*date))
+        return fail("--current-date takes a date, YYYY-MM-DD");
+      fixed_date = *date;
     }
     std::string why;
     std::unique_ptr<Tokenizer> tokenizer;
@@ -1077,23 +1109,8 @@ std::shared_ptr<ext::TextModelRunner> CreateMuseGlimmerRunner(
       return fail("the model's context is " +
                   std::to_string(config.context_length) + " tokens");
     const bool durable = !options.disk_cache.directory.empty();
-    std::string artifact;
-    if (durable) {
-      const auto& given = options.disk_cache;
-      artifact = given.model_artifact_fingerprint.empty()
-                     ? (is_gguf ? FingerprintFile(model_path)
-                                : Fingerprint(options.model_path))
-                     : given.model_artifact_fingerprint;
-      if (drafts) {
-        const std::filesystem::path draft_path(speculative.draft_model_path);
-        const bool draft_is_file =
-            std::filesystem::is_regular_file(draft_path, ignored);
-        artifact += "+" + (given.draft_model_artifact_fingerprint.empty()
-                               ? (draft_is_file ? FingerprintFile(draft_path)
-                                                : Fingerprint(draft_path))
-                               : given.draft_model_artifact_fingerprint);
-      }
-    }
+    const std::string artifact =
+        durable ? ArtifactFingerprint(options) : std::string();
     std::unique_ptr<DraftWeights> draft_weights;
     if (drafts) {
       draft_weights =
@@ -1116,7 +1133,8 @@ std::shared_ptr<ext::TextModelRunner> CreateMuseGlimmerRunner(
     auto identity = Identity(*engine, artifact);
     return std::make_shared<Runner>(std::move(engine), std::move(tokenizer),
                                     std::move(vision), std::move(identity),
-                                    durable, std::move(model_id));
+                                    durable, std::move(model_id),
+                                    std::move(fixed_date));
   } catch (const std::exception& exception) {
     return fail(exception.what());
   }

@@ -149,6 +149,7 @@ The first image loads the encoder, which then keeps about 4 GB of memory. A
 | `--context N` | 262,144 | Tokens a session holds, at most 1,048,576. The default takes 1.3 GB per session |
 | `--speculative dflash2\|off` | `off` (`dflash2` with `--dflash-model`) | Draft with DFlash2 |
 | `--dflash-model PATH` | | The drafter: Meta's directory or a GGUF file |
+| `--current-date YYYY-MM-DD` | today | The date in the system prompt. By default it changes at midnight, and prompts saved the day before are read again. A fixed date keeps them, and makes replies repeatable, but the model takes it for today |
 | `--cache-disk PATH` | | Keep prompts on disk. Hashes the weights at startup, about 7 seconds with the files in memory |
 
 ## Documentation
@@ -167,5 +168,7 @@ The first image loads the encoder, which then keeps about 4 GB of memory. A
 
 MIT, see [LICENSE](LICENSE). The pre-tokenizer and its Unicode tables come from
 Gufo's Inkling 2 support
-([LICENSES/inkling2-gufo.txt](LICENSES/inkling2-gufo.txt)). The weights are
+([LICENSES/inkling2-gufo.txt](LICENSES/inkling2-gufo.txt)). The data in those
+tables is under the Unicode License v3
+([LICENSES/unicode-3.0.txt](LICENSES/unicode-3.0.txt)). The weights are
 downloaded separately under Meta's terms (Apache 2.0, with a usage policy).

@@ -10,10 +10,12 @@
 
 #include "check.hpp"
 #include "config.hpp"
+#include "draft_weights.hpp"
 #include "probe.hpp"
 #include "reference.hpp"
 #include "tiny_gguf.hpp"
 #include "tokenizer.hpp"
+#include "vision/weights.hpp"
 #include "weights.hpp"
 
 using namespace gufo::models::muse_glimmer;
@@ -80,6 +82,70 @@ void TestRejects() {
   CHECK(!ProbeMuseGlimmer(files.path.string()));
 }
 
+void TestDrafterLayers() {
+  std::string error;
+  const auto target = Config::Parse(test::kTinyConfig, &error);
+  CHECK(target);
+  const test::TinyDraft draft;
+  for (const std::uint32_t layers : {kMaxDraftLayers, kMaxDraftLayers + 1}) {
+    const bool fits = layers == kMaxDraftLayers;
+    const test::TinyDraftGguf files(draft, layers);
+    const auto reader = gufo::core::GgufReader::OpenFile(files.file, &error);
+    CHECK(reader);
+    CHECK(DraftConfig::FromGguf(*reader, *target, &error).has_value() == fits);
+    CHECK(fits || error.find("too many layers") != std::string::npos);
+
+    std::string text = test::kTinyDraftConfig;
+    const auto replace = [&](const std::string& from, const std::string& to) {
+      const auto at = text.find(from);
+      CHECK(at != std::string::npos);
+      text.replace(at, from.size(), to);
+    };
+    replace("\"num_hidden_layers\": 2",
+            "\"num_hidden_layers\": " + std::to_string(layers));
+    std::string types = "\"sliding_attention\"";
+    for (std::uint32_t i = 1; i < layers; ++i)
+      types += ", \"sliding_attention\"";
+    replace("\"sliding_attention\", \"sliding_attention\"", types);
+    CHECK(DraftConfig::Parse(text, *target, &error).has_value() == fits);
+    CHECK(fits || error.find("too many layers") != std::string::npos);
+  }
+}
+
+void TestMmproj() {
+  std::string error;
+  const test::TinyMmproj good;
+  const auto weights = vision::VisionWeights::Open(good.file, &error);
+  if (!weights)
+    std::fprintf(stderr, "%s\n", error.c_str());
+  CHECK(weights && weights->config.HeadDim() == 96);
+  // Queries and keys are stored as rows 0, 48, 1, 49 ... of each head.
+  const auto& layer = weights->layers[0];
+  std::vector<float> row(192);
+  for (const auto* linear : {&layer.q, &layer.k, &layer.v, &layer.o}) {
+    const bool rotated = linear == &layer.q || linear == &layer.k;
+    for (std::uint32_t head = 0; head < 2; ++head) {
+      for (std::uint32_t i = 0; i < 48; ++i) {
+        for (std::uint32_t half = 0; half < 2; ++half) {
+          const std::uint32_t at = 96 * head + 48 * half + i;
+          const auto stored = float(rotated ? 96 * head + 2 * i + half : at);
+          DecodeRow(linear->weight, at, row.data());
+          CHECK(row[0] == stored && row[191] == stored);
+          CHECK(linear->bias[at] == stored);
+        }
+      }
+    }
+  }
+  // I32 has the size of FP32, but is not decoded.
+  for (const char* tensor :
+       {"v.blk.0.attn_q.weight", "v.blk.0.ffn_down.weight", "mm.2.weight"}) {
+    const test::TinyMmproj bad(tensor, GgmlType::kI32);
+    CHECK(!vision::VisionWeights::Open(bad.file, &error));
+    CHECK(error.find(tensor) != std::string::npos);
+    CHECK(error.find("unsupported type") != std::string::npos);
+  }
+}
+
 void TestReleased() {
   const char* file = std::getenv("MUSE_GLIMMER_GGUF");
   if (file == nullptr)
@@ -124,6 +190,8 @@ void TestReleased() {
 int main() {
   TestTiny();
   TestRejects();
+  TestDrafterLayers();
+  TestMmproj();
   TestReleased();
   return 0;
 }

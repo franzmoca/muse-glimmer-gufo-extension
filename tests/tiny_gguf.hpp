@@ -114,6 +114,24 @@ protected:
     ++count_;
   }
 
+  void Texts(const std::string& key, const std::vector<std::string>& values) {
+    Key(&head_, key, 9);
+    Put<std::uint32_t>(&head_, 8);
+    Put<std::uint64_t>(&head_, values.size());
+    for (const std::string& value : values)
+      PutString(&head_, value);
+    ++count_;
+  }
+  void Numbers(const std::string& key,
+               const std::vector<std::int32_t>& values) {
+    Key(&head_, key, 9);
+    Put<std::uint32_t>(&head_, 5);
+    Put<std::uint64_t>(&head_, values.size());
+    for (const std::int32_t value : values)
+      Put(&head_, value);
+    ++count_;
+  }
+
   void WriteFile() {
     std::vector<std::uint8_t> infos;
     std::vector<std::uint8_t> data;
@@ -143,10 +161,98 @@ protected:
   }
 
   std::vector<GgufTensor> tensors_gguf_;
-
-private:
   std::vector<std::uint8_t> head_;
   std::uint64_t count_{0};
+};
+
+/// A tokenizer of the 256 bytes, "ab" and the special token <|x|>, 257.
+class TinyTokenizerGguf : public GgufFiles {
+public:
+  TinyTokenizerGguf() : GgufFiles(0) {
+    std::vector<std::string> tokens;
+    std::uint32_t next = 256;
+    for (std::uint32_t b = 0; b < 256; ++b) {
+      const bool direct = (b >= '!' && b <= '~') || (b >= 0xA1 && b <= 0xAC) ||
+                          (b >= 0xAE && b <= 0xFF);
+      const std::uint32_t code = direct ? b : next++;
+      std::string& out = tokens.emplace_back();
+      if (code >= 0x80)
+        out += char(0xC0U | code >> 6U);
+      out += char(code < 0x80 ? code : 0x80U | (code & 0x3FU));
+    }
+    std::vector<std::int32_t> types(257, 1);
+    tokens.emplace_back("ab");
+    tokens.emplace_back("<|x|>");
+    types.push_back(3);
+    Text("general.architecture", "muse-glimmer");
+    Text("tokenizer.ggml.model", "gpt2");
+    Text("tokenizer.ggml.pre", "inkling2");
+    Texts("tokenizer.ggml.tokens", tokens);
+    Texts("tokenizer.ggml.merges", {"a b"});
+    Numbers("tokenizer.ggml.token_type", types);
+    file = path / "tokenizer.gguf";
+    WriteFile();
+  }
+};
+
+/// An image encoder of one layer in FP32. The values of a layer's matrices and
+/// biases are their row, the others are zeros. The matrix `other` has the type
+/// `type`.
+class TinyMmproj : public GgufFiles {
+public:
+  explicit TinyMmproj(const std::string& other = {},
+                      core::GgmlType type = core::GgmlType::kF32)
+      : GgufFiles(0) {
+    const auto add = [&](const std::string& name,
+                         std::vector<std::uint64_t> dims) {
+      std::size_t count = 1;
+      for (const std::uint64_t dim : dims)
+        count *= dim;
+      std::vector<std::uint8_t> bytes(4 * count);
+      const std::size_t rows = dims.back();
+      for (std::size_t i = 0; i < count && name.starts_with("v.blk."); ++i) {
+        const auto row = float(i / (count / rows));
+        std::memcpy(&bytes[4 * i], &row, 4);
+      }
+      tensors_gguf_.push_back({name, std::move(dims),
+                               name == other ? type : core::GgmlType::kF32,
+                               std::move(bytes)});
+    };
+    const auto pair = [&](const std::string& name,
+                          std::vector<std::uint64_t> dims) {
+      const std::uint64_t rows = dims.back();
+      add(name + ".weight", std::move(dims));
+      add(name + ".bias", {rows});
+    };
+    add("v.patch_embd.weight", {14, 14, 3, 192});
+    add("v.position_embd.weight", {192, 16});
+    pair("v.pre_ln", {192});
+    pair("v.post_ln", {192});
+    pair("v.blk.0.ln1", {192});
+    pair("v.blk.0.ln2", {192});
+    for (const char* name : {"attn_q", "attn_k", "attn_v", "attn_out"})
+      pair(std::string("v.blk.0.") + name, {192, 192});
+    pair("v.blk.0.ffn_up", {192, 320});
+    pair("v.blk.0.ffn_down", {320, 192});
+    add("mm.0.weight", {768, 128});
+    add("mm.1.weight", {128, 128});
+    add("mm.2.weight", {128, 512});
+    const std::string p = "clip.vision.";
+    Text("general.architecture", "clip");
+    Key(&head_, "clip.has_vision_encoder", 7);
+    head_.push_back(1);
+    ++count_;
+    Text(p + "projector_type", "muse-glimmer-1.5");
+    U32(p + "block_count", 1);
+    U32(p + "embedding_length", 192);
+    U32(p + "feed_forward_length", 320);
+    U32(p + "attention.head_count", 2);
+    U32(p + "patch_size", 14);
+    U32(p + "spatial_merge_size", 2);
+    U32(p + "projection_dim", 512);
+    file = path / "mmproj.gguf";
+    WriteFile();
+  }
 };
 
 class TinyGguf : public GgufFiles {
@@ -262,7 +368,9 @@ private:
 /// The weights of a TinyDraft as a GGUF drafter, its matrices in FP32.
 class TinyDraftGguf : public GgufFiles {
 public:
-  explicit TinyDraftGguf(const TinyDraft& from) : GgufFiles(0) {
+  /// `layers` is only the number the file claims to have.
+  explicit TinyDraftGguf(const TinyDraft& from, std::uint32_t layers = 2)
+      : GgufFiles(0) {
     for (const auto& tensor : from.tensors())
       source_[tensor.name] = &tensor;
     Matrix("fc", "fc", 512, 3 * 512);
@@ -302,7 +410,7 @@ public:
     }
     const std::string p = "dflash.";
     Text("general.architecture", "dflash");
-    U32(p + "block_count", 2);
+    U32(p + "block_count", layers);
     U32(p + "embedding_length", 512);
     U32(p + "feed_forward_length", 1024);
     U32(p + "attention.head_count", 32);

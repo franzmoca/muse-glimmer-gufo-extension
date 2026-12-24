@@ -215,6 +215,7 @@ rocm::StateRows CacheAdapter::Rows(const Session& session,
   const Config& c = engine_->config();
   rocm::StateRows out{};
   if (id == kDraft) {
+    static_assert(kMaxDraftLayers <= rocm::kMaxStateLayers);
     out.kv_heads = engine_->draft_config()->num_kv_heads;
     for (const rocm::KvView& view : session.cache->draft)
       out.layers[out.count++] = view;

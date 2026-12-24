@@ -156,6 +156,15 @@ void TestResponseSchema() {
         std::string::npos);
 }
 
+void TestDates() {
+  for (const char* date : {"2026-12-23", "2028-02-29", "0001-01-01"})
+    CHECK(IsDate(date));
+  for (const char* text : {"", "2026-12-32", "2026-13-01", "2026-00-10",
+                           "2027-02-29", "2026-1-1", "26-12-23", "2026/12/23",
+                           "2026-12-23 ", "2026-12-2x", "today", "+026-12-23"})
+    CHECK(!IsDate(text));
+}
+
 void TestOptions() {
   const std::vector<ext::ChatMessage> messages{{ext::ChatRole::kUser, "x"}};
   gufo::ReasoningOptions off;
@@ -180,6 +189,7 @@ void TestOptions() {
 int main() {
   TestFixtures();
   TestResponseSchema();
+  TestDates();
   TestOptions();
   return 0;
 }
