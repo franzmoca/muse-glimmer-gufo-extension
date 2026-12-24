@@ -165,10 +165,12 @@ protected:
   std::uint64_t count_{0};
 };
 
-/// A tokenizer of the 256 bytes, "ab" and the special token <|x|>, 257.
+/// A tokenizer of the 256 bytes, "ab" and the special token <|x|>, 257, whose
+/// pre-tokenizer is named `pre`.
 class TinyTokenizerGguf : public GgufFiles {
 public:
-  TinyTokenizerGguf() : GgufFiles(0) {
+  explicit TinyTokenizerGguf(const std::string& pre = "inkling2")
+      : GgufFiles(0) {
     std::vector<std::string> tokens;
     std::uint32_t next = 256;
     for (std::uint32_t b = 0; b < 256; ++b) {
@@ -186,7 +188,7 @@ public:
     types.push_back(3);
     Text("general.architecture", "muse-glimmer");
     Text("tokenizer.ggml.model", "gpt2");
-    Text("tokenizer.ggml.pre", "inkling2");
+    Text("tokenizer.ggml.pre", pre);
     Texts("tokenizer.ggml.tokens", tokens);
     Texts("tokenizer.ggml.merges", {"a b"});
     Numbers("tokenizer.ggml.token_type", types);

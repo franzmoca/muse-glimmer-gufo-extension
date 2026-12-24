@@ -32,7 +32,8 @@ public:
   [[nodiscard]] static std::unique_ptr<Tokenizer> Parse(std::string_view json,
                                                         std::string* error);
   /// The same tokenizer from a GGUF file's `tokenizer.ggml.*` keys: the
-  /// "inkling2" pre-tokenizer and 2,048 control tokens at the end.
+  /// "inkling2" or "llama4" pre-tokenizer, which split alike, and 2,048 control
+  /// tokens at the end.
   [[nodiscard]] static std::unique_ptr<Tokenizer> FromGguf(
       const core::GgufReader& reader, std::string* error);
 

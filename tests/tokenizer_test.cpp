@@ -41,10 +41,31 @@ void TestSpecialTokens() {
   CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(20));
 }
 
+// llama.cpp names the same split pattern "inkling2" or "llama4".
+void TestPreTokenizerNames() {
+  const auto open = [](const char* pre, std::string* error) {
+    const test::TinyTokenizerGguf files(pre);
+    const auto reader = gufo::core::GgufReader::OpenFile(files.file, error);
+    CHECK(reader);
+    return Tokenizer::FromGguf(*reader, error);
+  };
+  std::string error;
+  const auto inkling2 = open("inkling2", &error);
+  const auto llama4 = open("llama4", &error);
+  if (!llama4)
+    std::fprintf(stderr, "%s\n", error.c_str());
+  CHECK(inkling2 && llama4);
+  for (const char* text : {"ab<|x|>ab", "It's 12345 abAB\n\n  ab//\n"})
+    CHECK(llama4->Encode(text) == inkling2->Encode(text));
+  CHECK(!open("llama-bpe", &error));
+  CHECK(error.find("pre-tokenizer") != std::string::npos);
+}
+
 }  // namespace
 
 int main() {
   TestSpecialTokens();
+  TestPreTokenizerNames();
   std::string error;
   CHECK(!Tokenizer::Parse("{}", &error) && !error.empty());
   CHECK(!Tokenizer::FromDirectory("/nonexistent", &error));
