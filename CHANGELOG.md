@@ -3,6 +3,14 @@
 Notable user-facing changes are recorded here. Versions follow `version` in
 [extension.json](extension.json).
 
+## Unreleased
+
+### Bug fixes
+
+* **gguf:** files whose pre-tokenizer is named `llama4` load, as llama.cpp's
+  converter can name it. Only `inkling2`, the name in Unsloth's files, was
+  accepted ([#25](https://github.com/franzmoca/muse-glimmer-gufo-extension/issues/25)).
+
 ## 0.6.1 (2026-12-24)
 
 Built on Gufo `v0.44.0` (`6162ae2`, API 0.3.122); needs extension API 0.3.116

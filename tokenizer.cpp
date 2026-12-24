@@ -170,8 +170,12 @@ std::unique_ptr<Tokenizer> Tokenizer::Parse(std::string_view text,
 std::unique_ptr<Tokenizer> Tokenizer::FromGguf(const core::GgufReader& reader,
                                                std::string* error) {
   try {
+    // llama.cpp's converter can write "llama4", the same split pattern.
+    // llama.cpp ignores the merges of whole tokens only for "inkling2"; here
+    // they always are, as Muse Glimmer's tokenizer.json asks.
+    const auto pre = reader.GetMetadataString("tokenizer.ggml.pre");
     if (reader.GetMetadataString("tokenizer.ggml.model") != "gpt2" ||
-        reader.GetMetadataString("tokenizer.ggml.pre") != "inkling2")
+        (pre != "inkling2" && pre != "llama4"))
       throw std::runtime_error("unsupported tokenizer model or pre-tokenizer");
     const auto tokens = reader.GetMetadataStringArray("tokenizer.ggml.tokens");
     const auto merges = reader.GetMetadataStringArray("tokenizer.ggml.merges");
