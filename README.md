@@ -149,6 +149,7 @@ The first image loads the encoder, which then keeps about 4 GB of memory. A
 | `--context N` | 262,144 | Tokens a session holds, at most 1,048,576. The default takes 1.3 GB per session |
 | `--speculative dflash2\|off` | `off` (`dflash2` with `--dflash-model`) | Draft with DFlash2 |
 | `--dflash-model PATH` | | The drafter: Meta's directory or a GGUF file |
+| `--current-date YYYY-MM-DD` | today | The date in the system prompt. By default it changes at midnight, and prompts saved the day before are read again. A fixed date keeps them, and makes replies repeatable, but the model takes it for today |
 | `--cache-disk PATH` | | Keep prompts on disk. Hashes the weights at startup, about 7 seconds with the files in memory |
 
 ## Documentation

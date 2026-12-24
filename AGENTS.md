@@ -72,8 +72,8 @@ small errors, so compare values before they are rounded (E4).
 
 Same host rules as the other extensions: `tuned-adm active` is
 `accelerator-performance`, never pin GPU clocks, a fresh server per arm, ABBA
-order, nothing built during timing runs, identical replies before reading
-timings, and noisy results reported as inconclusive.
+order, nothing built during timing runs, the same `--current-date` for every
+arm, identical replies before reading timings, and noisy results reported as inconclusive.
 
 ## Documentation
 

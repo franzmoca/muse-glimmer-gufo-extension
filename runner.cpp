@@ -146,13 +146,14 @@ public:
   /// `vision` is null for a model without an image encoder.
   Runner(std::shared_ptr<Engine> engine, std::unique_ptr<Tokenizer> tokenizer,
          std::unique_ptr<vision::Encoder> vision, cache::Identity identity,
-         bool durable, std::string model_id)
+         bool durable, std::string model_id, std::string fixed_date)
       : engine_(std::move(engine)),
         vision_(std::move(vision)),
         tokenizer_(std::move(tokenizer)),
         identity_(std::move(identity)),
         durable_(durable),
         model_id_(std::move(model_id)),
+        fixed_date_(std::move(fixed_date)),
         start_(Special("<|start|>")),
         message_(Special("<|message|>")),
         eom_(Special("<|eom|>")),
@@ -529,10 +530,10 @@ private:
       return {};
     return request.tools;
   }
-  static RenderedPrompt Render(const ext::ChatRequest& request) {
+  [[nodiscard]] RenderedPrompt Render(const ext::ChatRequest& request) const {
     const auto tools = Tools(request);
     auto options = ResolveChatOptions(request.reasoning, !tools.empty());
-    options.current_date = Today();
+    options.current_date = fixed_date_.empty() ? Today() : fixed_date_;
     options.response_schema = ResponseSchema(request.response_format_json,
                                              request.response_format_responses);
     return RenderChat(request.messages, tools, options);
@@ -946,6 +947,7 @@ private:
   cache::Identity identity_;
   bool durable_;
   std::string model_id_;
+  std::string fixed_date_;  ///< --current-date; empty for the day's own
   TokenId start_, message_, eom_, eot_, end_of_text_;
   std::vector<TokenId> close_thought_, close_into_answer_;
   vision::ImageTokens image_tokens_;
@@ -1046,6 +1048,13 @@ std::shared_ptr<ext::TextModelRunner> CreateMuseGlimmerRunner(
           "the image encoder is in the model directory; "
           "leave --mmproj out");
     }
+    std::string fixed_date;
+    if (const auto* date = ext::FindOption<std::string>(
+            options.provider_options, "--current-date")) {
+      if (!IsDate(*date))
+        return fail("--current-date takes a date, YYYY-MM-DD");
+      fixed_date = *date;
+    }
     std::string why;
     std::unique_ptr<Tokenizer> tokenizer;
     if (!is_gguf) {
@@ -1124,7 +1133,8 @@ std::shared_ptr<ext::TextModelRunner> CreateMuseGlimmerRunner(
     auto identity = Identity(*engine, artifact);
     return std::make_shared<Runner>(std::move(engine), std::move(tokenizer),
                                     std::move(vision), std::move(identity),
-                                    durable, std::move(model_id));
+                                    durable, std::move(model_id),
+                                    std::move(fixed_date));
   } catch (const std::exception& exception) {
     return fail(exception.what());
   }

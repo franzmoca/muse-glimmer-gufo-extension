@@ -26,6 +26,13 @@
       "commands": ["serve", "bench", "prompt"],
       "providers": ["muse-glimmer"],
       "help": "DFlash2 draft model path for speculative decoding"
+    },
+    {
+      "name": "--current-date",
+      "type": "string",
+      "commands": ["serve", "bench", "prompt"],
+      "providers": ["muse-glimmer"],
+      "help": "Date the system prompt names, YYYY-MM-DD (default: today)"
     }
   ],
   "targets": {

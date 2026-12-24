@@ -5,6 +5,12 @@ Notable user-facing changes are recorded here. Versions follow `version` in
 
 ## Unreleased
 
+### Features
+
+* **serving:** `--current-date YYYY-MM-DD` fixes the date that Meta's template
+  puts in the system prompt. Saved prompts then stay reusable from one day to the
+  next, and greedy replies and benchmarks can be repeated.
+
 ### Bug fixes
 
 * **images:** GGUF models see images right. The encoder rotated the wrong
