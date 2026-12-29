@@ -792,3 +792,58 @@ The files are quantized differently; for scale, transformers in bfloat16 is at 0
 from itself in FP32. `check_serving.py images`, which now takes `--mmproj`, passes
 with both GGUF files ([output](artifacts/2026-12-24-gguf-images/images.txt)).
 `muse_glimmer.gguf` checks the order on a tiny `mmproj` and fails without the fix.
+
+## E30: sharing a long prefill with a continuously decoding session
+
+With one other session decoding throughout a 131,059-token prompt, the decoder
+gained 26.2% and the reader waited 58.9 s longer for its first token
+([#23](https://github.com/franzmoca/muse-glimmer-gufo-extension/issues/23)).
+Both pairs showed the same trade-off.
+
+| Run | Tokens during wait | tok/s | Longest gap (ms) | Reader TTFT (s) | Reader prefill (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A1 | 7981 | 24.186 | 496.078 | 329.984 | 265.965 |
+| B1 | 11866 | 30.456 | 373.699 | 389.606 | 265.753 |
+| B2 | 11866 | 30.458 | 373.901 | 389.590 | 265.728 |
+| A2 | 7982 | 24.086 | 498.296 | 331.401 | 267.180 |
+
+A is ac5b641. B requests at least ceil(26 × rows / pass capacity) groups
+when the host requests a yield. A full pass then yields every two layers.
+Shorter passes request fewer groups to limit the extra decode rounds.
+The engine still enforces its cancellation minimum. Gufo 6162ae2 subtracts
+interleaved decode time from `prompt_ms`, so that counter alone misses the
+17.8% increase in wall time. The mean of the longest gaps fell 24.8%.
+
+Ryzen AI Max+ 395, Radeon 8060S, 128 GB, Linux, one Kubernetes GPU Pod,
+INT4 model directory and DFlash2 assistant. Fresh server per run, no builds
+during timing. The CPU energy preference was `balance_performance` throughout.
+`tuned-adm` was unavailable, so these two runs per build are preliminary
+and do not meet the usual `accelerator-performance` condition.
+
+```text
+--context 557056 --sessions 4 --speculative dflash2 --cache-ram-bytes 8589934592
+--reasoning-budget 8192 --min-p 0.05 --current-date 2026-12-25
+```
+
+Both localhost requests used streaming `/v1/completions`, temperature 0,
+`ignore_eos=true` and usage reporting. Raw completions bypass the chat date.
+The decoder generated 32,768 tokens. After its 64th token, the reader
+requested 16 tokens. The exact inputs in Python were
+
+```python
+decoder = "Squares of successive integers:\n" + "".join(
+    f"{i} squared is {i*i}.\n" for i in range(1, 51))
+reader = "The code is copper.\n" + " apple" * 131050 + "\nThe code is"
+```
+
+Count decoder token events from reader submission up to its first token.
+The longest gap spans consecutive nonempty decoder chunks, including gaps
+crossing either boundary. The same decoder emitted text before and after
+the window. Event counts matched usage and no prompt tokens were reused.
+Both full replies matched byte for byte across all four runs before timing
+comparison. The reader did not return the code word in any run. In the
+separate long serving check B retrieved all 11 facts.
+
+[Raw times, counts and reply hashes](artifacts/2026-12-29-prefill-yields/abba.json.gz)
+use microseconds relative to each run's origin for the `_us` fields.
+Run [summary.py](artifacts/2026-12-29-prefill-yields/summary.py) to reproduce the table.

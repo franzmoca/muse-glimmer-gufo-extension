@@ -5,6 +5,11 @@ Notable user-facing changes are recorded here. Versions follow `version` in
 
 ## Unreleased
 
+### Performance
+
+* **serving:** other sessions decode more often during long prefills, at
+  the cost of a longer prefill when those sessions keep decoding ([#23](https://github.com/franzmoca/muse-glimmer-gufo-extension/issues/23)).
+
 ### Bug fixes
 
 * **gguf:** files whose pre-tokenizer is named `llama4` load, as llama.cpp's

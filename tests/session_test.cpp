@@ -280,14 +280,17 @@ void Run(const test::TinyModel& files, const test::TinyDraft* draft_files) {
 
   // A cancelled pass leaves the session where it was, and other sessions may
   // decode between a pass's layers.
-  CHECK(adapter.Invalidate(*source));
   CHECK(adapter.Invalidate(*target));
-  prefill(*source, 120);
   prefill(*target, 120);
   const auto expected = decode(*target, 12);
-  CHECK(adapter.Invalidate(*target));
-  prefill(*target, 120);
-  {
+
+  // The tiny model has four layers, so even a request for 26 groups
+  // yields only three times. Each yield must preserve both sessions.
+  for (const auto groups : {4U, 26U}) {
+    CHECK(adapter.Invalidate(*target));
+    prefill(*target, 120);
+    CHECK(adapter.Invalidate(*source));
+    prefill(*source, 120);
     const auto before = session(*source).logits;
     Engine::PrefillControl control;
     control.cancelled = [] { return true; };
@@ -297,7 +300,7 @@ void Run(const test::TinyModel& files, const test::TinyDraft* draft_files) {
     CHECK(session(*source).logits == before);
     std::vector<float> got;
     control.cancelled = {};
-    control.groups = 4;
+    control.groups = groups;
     control.yield = [&] {
       const auto row = decode(*target, 4);
       got.insert(got.end(), row.begin(), row.end());
