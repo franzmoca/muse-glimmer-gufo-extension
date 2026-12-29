@@ -38,7 +38,8 @@ constexpr std::string_view kStateAbi = "muse-glimmer-session-v2";
 /// keys and values take 14 GB per session.
 constexpr std::uint32_t kDefaultContext = 262144;
 constexpr std::size_t kMaxInPassCheckpoints = 4;
-/// Layer groups of a pass beside decoders, of two layers each.
+/// A full pass beside decoders yields every two layers. Shorter passes
+/// request proportionally fewer groups to limit the extra decode rounds.
 constexpr std::size_t kLayerGroups = 26;
 
 /// What a chat request's reply starts from. Completions have none, and their
@@ -389,7 +390,9 @@ public:
     double checkpoint_ms = 0.0;
     Engine::PrefillControl control;
     if (s.prefill_yield_groups() > 1) {
-      control.groups = s.prefill_yield_groups();
+      const std::size_t pass = engine_->options().pass_rows;
+      control.groups = std::max(s.prefill_yield_groups(),
+                                (kLayerGroups * rows + pass - 1) / pass);
       control.yield = [&s] { s.YieldPrefill(); };
     }
     control.cancelled = s.cancelled;
