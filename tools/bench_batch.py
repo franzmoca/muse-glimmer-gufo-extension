@@ -34,6 +34,8 @@ def main():
     parser.add_argument("--gufo", required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--draft")
+    parser.add_argument("--mmproj", help="the image encoder of a GGUF model")
+    parser.add_argument("--date", help="the date in the prompts, YYYY-MM-DD")
     parser.add_argument("--port", type=int, default=18431)
     parser.add_argument("--tokens", type=int, default=128)
     parser.add_argument("--widths", type=int, nargs="+", default=[1, 2, 4, 8])
