@@ -1,0 +1,49 @@
+SHA-256 (first 20 digits) of the FP32 logits of 1,024 random tokens, Q8_0: prompt passes, then as in decoding
+
+before prefill 0a0b003e435b7f8076e2 decode 6da31c1ece7c2588edb5
+after  prefill 0a0b003e435b7f8076e2 decode 6da31c1ece7c2588edb5
+
+The same with UD-Q5_K_XL
+
+before prefill 11aed1ed0e1bbe534319 decode a3a902e6775cbd902f78
+after  prefill 11aed1ed0e1bbe534319 decode a3a902e6775cbd902f78
+
+The same with UD-Q6_K_XL
+
+before prefill 968eb272bd272317be71 decode 96d56a3281fe56118323
+after  prefill 968eb272bd272317be71 decode 96d56a3281fe56118323
+
+muse_glimmer_draft_probe MODEL DRAFT exact, Q8_0, after, two prompts: widths 1, 2, 5, 13 and 16, with and without the drafter, logits and residuals of every layer
+
+40 of 40 lines without a difference
+
+muse_glimmer.gguf_gpu with every part staged from the first one, to see that the test notices
+
+batch16 type=Q8_0 i=0 got=1.06978 ref=-2.19902 diff=3.2688 tol=0.0309951
+gguf_gpu_test.cpp:258: failed: false
+
+LDS and VGPRs of GemvWmmaKernel for Q8_0, from the code objects' metadata
+
+before   one tile 43264 bytes, 51 VGPRs; two tiles 51712 bytes, 67 VGPRs
+issue 29 one tile 25856 bytes, 52 VGPRs; two tiles 34304 bytes, 67 VGPRs
+after    one tile 25856 bytes, 55 VGPRs; two tiles 25600 bytes, 71 VGPRs
+
+ctest --preset gpu-full -R '^muse_glimmer\.', after
+
+1/15 Test #251: muse_glimmer.chat_template .......   Passed    0.09 sec
+2/15 Test #252: muse_glimmer.config ..............   Passed    0.08 sec
+3/15 Test #253: muse_glimmer.draft_policy ........   Passed    0.08 sec
+4/15 Test #254: muse_glimmer.gguf ................   Passed    2.22 sec
+5/15 Test #255: muse_glimmer.output_stream .......   Passed    0.08 sec
+6/15 Test #256: muse_glimmer.tokenizer ...........   Passed    0.43 sec
+7/15 Test #257: muse_glimmer.vision ..............   Passed    0.26 sec
+8/15 Test #258: muse_glimmer.weights .............   Passed    0.50 sec
+9/15 Test #259: muse_glimmer.projection ..........   Passed    1.17 sec
+10/15 Test #260: muse_glimmer.attention ...........   Passed    0.26 sec
+11/15 Test #261: muse_glimmer.executor ............   Passed    1.33 sec
+12/15 Test #262: muse_glimmer.session .............   Passed    0.70 sec
+13/15 Test #263: muse_glimmer.drafter .............   Passed    2.39 sec
+14/15 Test #264: muse_glimmer.vision_encoder ......   Passed    0.43 sec
+15/15 Test #265: muse_glimmer.gguf_gpu ............   Passed    0.40 sec
+100% tests passed out of 15
+Total Test time (real) =  10.44 sec

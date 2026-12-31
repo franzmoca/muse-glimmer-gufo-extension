@@ -1,0 +1,173 @@
+tools/check_serving.py --date 2026-12-30 with Q8_0 and its Q8_0 drafter, after
+
+drafting
+
+ok   code, greedy: 7.4 tok/s plain, 33.2 drafted, 335 of 807 verified drafts accepted
+ok   code, sampled: 7.4 tok/s plain, 24.6 drafted, 313 of 1106 verified drafts accepted
+ok   maths, greedy: 7.4 tok/s plain, 35.7 drafted, 340 of 754 verified drafts accepted
+ok   maths, sampled: 7.4 tok/s plain, 34.7 drafted, 339 of 801 verified drafts accepted
+ok   prose, greedy: 7.4 tok/s plain, 12.8 drafted, 216 of 1105 verified drafts accepted
+ok   prose, sampled: 7.4 tok/s plain, 11.2 drafted, 190 of 1271 verified drafts accepted
+ok   held out explanation, greedy: 7.4 tok/s plain, 12.2 drafted, 60 of 370 verified drafts accepted
+ok   held out Python, greedy: 7.4 tok/s plain, 62.5 drafted, 65 of 80 verified drafts accepted
+ok   held out extraction, greedy: 7.4 tok/s plain, 78.4 drafted, 71 of 75 verified drafts accepted
+ok   held out translation, greedy: 7.4 tok/s plain, 10.5 drafted, 24 of 247 verified drafts accepted
+ok   reasoning: 7.6 tok/s plain, 39.3 drafted, 345 of 650 verified drafts accepted
+ok   JSON schema: 7.4 tok/s plain, 30.3 drafted, 58 of 153 verified drafts accepted
+ok   code beside prose: 7.3 tok/s plain, 31.3 drafted, 336 of 639 verified drafts accepted
+ok   prose beside code: 7.3 tok/s plain, 11.9 drafted, 213 of 873 verified drafts accepted
+ok   no protocol marker in any reply
+
+chat
+
+ok   reasoning, then an answer
+ok   no reasoning
+ok   second turn
+ok   two tool calls
+ok   answer from tool results
+ok   required tool call
+ok   JSON schema
+ok   JSON schema in the prompt: 62 tokens more
+ok   reasoning budget
+ok   two at once
+ok   eight at once
+ok   no protocol marker in any reply
+
+cache
+
+ok   long prompt: 0 of 14570 tokens reused
+ok   second turn: 14606 of 14621 tokens reused
+ok   same prompt again: 14570 of 14570 tokens reused
+ok   after a restart: 14570 of 14570 tokens reused
+ok   no protocol marker in any reply
+
+errors
+
+ok   drafted: a bad image is refused, with a message
+ok   drafted: the next request after a bad image is served
+ok   drafted: a prompt longer than the context is refused, with a message
+ok   drafted: the next request after a prompt longer than the context is served
+ok   drafted: plain, streamed and whole replies are the same, 53 tokens, finish stop
+ok   drafted: tools, streamed and whole replies are the same, 81 tokens, finish tool_calls
+ok   drafted: JSON schema, streamed and whole replies are the same, 84 tokens, finish stop
+ok   drafted: a reply to cut, 17 tokens
+ok   drafted: stop 'Thames' cuts a whole reply
+ok   drafted: stop 'Thames' cuts a streamed reply
+ok   plain: a bad image is refused, with a message
+ok   plain: the next request after a bad image is served
+ok   plain: a prompt longer than the context is refused, with a message
+ok   plain: the next request after a prompt longer than the context is served
+ok   plain: plain, streamed and whole replies are the same, 53 tokens, finish stop
+ok   plain: tools, streamed and whole replies are the same, 81 tokens, finish tool_calls
+ok   plain: JSON schema, streamed and whole replies are the same, 84 tokens, finish stop
+ok   plain: a reply to cut, 17 tokens
+ok   plain: stop 'Thames' cuts a whole reply
+ok   plain: stop 'Thames' cuts a streamed reply
+ok   no protocol marker in any reply
+
+images, with the Q8_0 image encoder
+
+ok   plain: one image
+ok   plain: second turn, 491 of 508 tokens reused
+ok   plain: another image of the same size
+ok   plain: two images
+ok   plain: beside another chat
+ok   drafted: one image
+ok   drafted: second turn, 491 of 508 tokens reused
+ok   drafted: another image of the same size
+ok   drafted: two images
+ok   drafted: beside another chat
+ok   the same reply with and without drafting
+ok   no protocol marker in any reply
+
+long, with War and Peace (Project Gutenberg 2600). A Nix build ran on the same
+machine during the first 15 minutes, so the speeds are not a measurement
+
+     16151 tokens, 0 reused, 51.0 s, prefill 339 tok/s, decode 18.6 tok/s, finish stop
+     16151 tokens, 14336 reused, 9.5 s, prefill 267 tok/s, decode 20.3 tok/s, finish stop
+     16151 tokens, 14336 reused, 10.3 s, prefill 264 tok/s, decode 23.1 tok/s, finish stop
+     16151 tokens, 14336 reused, 10.4 s, prefill 268 tok/s, decode 23.4 tok/s, finish stop
+     16151 tokens, 14336 reused, 9.5 s, prefill 254 tok/s, decode 21.6 tok/s, finish stop
+     16151 tokens, 14336 reused, 10.9 s, prefill 247 tok/s, decode 22.2 tok/s, finish stop
+     16151 tokens, 14336 reused, 12.0 s, prefill 247 tok/s, decode 17.6 tok/s, finish stop
+     16151 tokens, 14336 reused, 10.2 s, prefill 245 tok/s, decode 18.2 tok/s, finish stop
+     16151 tokens, 14336 reused, 11.3 s, prefill 245 tok/s, decode 20.5 tok/s, finish stop
+     16151 tokens, 14336 reused, 10.9 s, prefill 241 tok/s, decode 16.5 tok/s, finish stop
+     16151 tokens, 14336 reused, 10.7 s, prefill 241 tok/s, decode 18.7 tok/s, finish stop
+ok   16000: 11 of 11 facts
+     16160 tokens, 14336 reused, 15.0 s, prefill 242 tok/s, decode 22.2 tok/s, finish stop
+ok   16000: all in order
+     16158 tokens, 14336 reused, 10.8 s, prefill 245 tok/s, decode 21.7 tok/s, finish stop
+ok   16000: sum of two
+     16156 tokens, 14336 reused, 17.1 s, prefill 243 tok/s, decode 16.5 tok/s, finish stop
+ok   16000: an absent one
+     63524 tokens, 0 reused, 196.8 s, prefill 325 tok/s, decode 24.7 tok/s, finish stop
+     63524 tokens, 47104 reused, 48.7 s, prefill 347 tok/s, decode 23.3 tok/s, finish stop
+     63524 tokens, 47104 reused, 51.9 s, prefill 348 tok/s, decode 20.7 tok/s, finish stop
+     63524 tokens, 47104 reused, 48.6 s, prefill 348 tok/s, decode 23.3 tok/s, finish stop
+     63524 tokens, 47104 reused, 49.5 s, prefill 348 tok/s, decode 20.3 tok/s, finish stop
+     63524 tokens, 47104 reused, 51.2 s, prefill 348 tok/s, decode 25.9 tok/s, finish stop
+     63524 tokens, 47104 reused, 49.8 s, prefill 348 tok/s, decode 21.6 tok/s, finish stop
+     63524 tokens, 47104 reused, 49.2 s, prefill 348 tok/s, decode 25.2 tok/s, finish stop
+     63524 tokens, 47104 reused, 52.1 s, prefill 348 tok/s, decode 21.3 tok/s, finish stop
+     63524 tokens, 47104 reused, 54.1 s, prefill 347 tok/s, decode 20.4 tok/s, finish stop
+     63524 tokens, 47104 reused, 49.6 s, prefill 349 tok/s, decode 26.6 tok/s, finish stop
+ok   64000: 11 of 11 facts
+     63533 tokens, 47104 reused, 53.1 s, prefill 349 tok/s, decode 33.9 tok/s, finish stop
+ok   64000: all in order
+     63531 tokens, 47104 reused, 50.5 s, prefill 348 tok/s, decode 24.8 tok/s, finish stop
+ok   64000: sum of two
+     63529 tokens, 47104 reused, 53.3 s, prefill 348 tok/s, decode 19.0 tok/s, finish stop
+ok   64000: an absent one
+     126882 tokens, 0 reused, 372.3 s, prefill 343 tok/s, decode 20.4 tok/s, finish stop
+     126882 tokens, 124928 reused, 9.7 s, prefill 293 tok/s, decode 20.3 tok/s, finish stop
+     126882 tokens, 124928 reused, 10.7 s, prefill 293 tok/s, decode 17.9 tok/s, finish stop
+     126882 tokens, 124928 reused, 8.6 s, prefill 293 tok/s, decode 21.6 tok/s, finish stop
+     126882 tokens, 124928 reused, 8.6 s, prefill 293 tok/s, decode 26.4 tok/s, finish stop
+     126882 tokens, 124928 reused, 10.3 s, prefill 293 tok/s, decode 21.4 tok/s, finish stop
+     126882 tokens, 124928 reused, 9.5 s, prefill 293 tok/s, decode 18.9 tok/s, finish stop
+     126882 tokens, 124928 reused, 9.3 s, prefill 293 tok/s, decode 21.1 tok/s, finish stop
+     126882 tokens, 124928 reused, 10.4 s, prefill 293 tok/s, decode 15.2 tok/s, finish stop
+     126882 tokens, 124928 reused, 8.7 s, prefill 293 tok/s, decode 25.9 tok/s, finish stop
+     126882 tokens, 124928 reused, 9.4 s, prefill 292 tok/s, decode 27.5 tok/s, finish stop
+ok   128000: 11 of 11 facts
+     126891 tokens, 124928 reused, 15.6 s, prefill 294 tok/s, decode 24.7 tok/s, finish stop
+ok   128000: all in order
+     126889 tokens, 124928 reused, 9.1 s, prefill 293 tok/s, decode 22.6 tok/s, finish stop
+ok   128000: sum of two
+     126887 tokens, 124928 reused, 11.4 s, prefill 294 tok/s, decode 18.2 tok/s, finish stop
+ok   128000: an absent one
+     247443 tokens, 0 reused, 828.4 s, prefill 299 tok/s, decode 30.4 tok/s, finish stop
+     247443 tokens, 245760 reused, 10.4 s, prefill 230 tok/s, decode 23.9 tok/s, finish stop
+     247443 tokens, 245760 reused, 10.5 s, prefill 231 tok/s, decode 21.9 tok/s, finish stop
+     247443 tokens, 245760 reused, 10.0 s, prefill 231 tok/s, decode 20.8 tok/s, finish stop
+     247443 tokens, 245760 reused, 9.6 s, prefill 231 tok/s, decode 22.4 tok/s, finish stop
+     247443 tokens, 245760 reused, 14.6 s, prefill 231 tok/s, decode 16.9 tok/s, finish stop
+     247443 tokens, 245760 reused, 10.3 s, prefill 231 tok/s, decode 23.9 tok/s, finish stop
+     247443 tokens, 245760 reused, 13.8 s, prefill 231 tok/s, decode 19.2 tok/s, finish stop
+     247443 tokens, 245760 reused, 10.7 s, prefill 230 tok/s, decode 21.4 tok/s, finish stop
+     247443 tokens, 245760 reused, 10.1 s, prefill 231 tok/s, decode 25.0 tok/s, finish stop
+     247443 tokens, 245760 reused, 12.4 s, prefill 230 tok/s, decode 15.3 tok/s, finish stop
+ok   250000: 11 of 11 facts
+     247452 tokens, 245760 reused, 16.9 s, prefill 232 tok/s, decode 21.1 tok/s, finish stop
+ok   250000: all in order
+     247450 tokens, 245760 reused, 9.6 s, prefill 231 tok/s, decode 23.0 tok/s, finish stop
+ok   250000: sum of two
+     247448 tokens, 245760 reused, 16.7 s, prefill 233 tok/s, decode 18.3 tok/s, finish stop
+ok   250000: an absent one
+ok   no protocol marker in any reply
+
+chat, with the gufo that nix build made
+
+ok   reasoning, then an answer
+ok   no reasoning
+ok   second turn
+ok   two tool calls
+ok   answer from tool results
+ok   required tool call
+ok   JSON schema
+ok   JSON schema in the prompt: 62 tokens more
+ok   reasoning budget
+ok   two at once
+ok   eight at once
+ok   no protocol marker in any reply

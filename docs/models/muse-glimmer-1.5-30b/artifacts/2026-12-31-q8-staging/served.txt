@@ -1,0 +1,116 @@
+tools/bench_batch.py --widths 1 4 8 with DFlash2, Q8_0, 128 tokens, ABBA, a fresh server per arm. Last, SHA-256 (first 20 digits) of the files of replies.
+
+before
+code, 1 at once: 8.6 tok/s in all
+code, 4 at once: 19.3 tok/s in all
+code, 8 at once: 30.9 tok/s in all
+prose, 1 at once: 5.2 tok/s in all
+prose, 4 at once: 12.2 tok/s in all
+prose, 8 at once: 17.1 tok/s in all
+16 of 16 prompts: one reply at every width
+after
+code, 1 at once: 20.1 tok/s in all
+code, 4 at once: 41.6 tok/s in all
+code, 8 at once: 58.1 tok/s in all
+prose, 1 at once: 12.2 tok/s in all
+prose, 4 at once: 27.9 tok/s in all
+prose, 8 at once: 35.0 tok/s in all
+16 of 16 prompts: one reply at every width
+after
+code, 1 at once: 20.0 tok/s in all
+code, 4 at once: 41.0 tok/s in all
+code, 8 at once: 58.1 tok/s in all
+prose, 1 at once: 12.1 tok/s in all
+prose, 4 at once: 27.3 tok/s in all
+prose, 8 at once: 35.0 tok/s in all
+16 of 16 prompts: one reply at every width
+before
+code, 1 at once: 8.6 tok/s in all
+code, 4 at once: 19.3 tok/s in all
+code, 8 at once: 31.8 tok/s in all
+prose, 1 at once: 5.2 tok/s in all
+prose, 4 at once: 12.4 tok/s in all
+prose, 8 at once: 17.1 tok/s in all
+16 of 16 prompts: one reply at every width
+850a62e271cbc0777284  run 1, before
+850a62e271cbc0777284  run 2, after
+850a62e271cbc0777284  run 3, after
+850a62e271cbc0777284  run 4, before
+
+UD-Q5_K_XL
+
+before
+code, 1 at once: 21.8 tok/s in all
+code, 4 at once: 33.4 tok/s in all
+code, 8 at once: 49.1 tok/s in all
+prose, 1 at once: 11.2 tok/s in all
+prose, 4 at once: 26.0 tok/s in all
+prose, 8 at once: 34.4 tok/s in all
+16 of 16 prompts: one reply at every width
+after
+code, 1 at once: 28.1 tok/s in all
+code, 4 at once: 41.9 tok/s in all
+code, 8 at once: 57.0 tok/s in all
+prose, 1 at once: 14.7 tok/s in all
+prose, 4 at once: 35.4 tok/s in all
+prose, 8 at once: 39.8 tok/s in all
+16 of 16 prompts: one reply at every width
+after
+code, 1 at once: 28.0 tok/s in all
+code, 4 at once: 41.7 tok/s in all
+code, 8 at once: 56.4 tok/s in all
+prose, 1 at once: 14.6 tok/s in all
+prose, 4 at once: 35.2 tok/s in all
+prose, 8 at once: 39.2 tok/s in all
+16 of 16 prompts: one reply at every width
+before
+code, 1 at once: 21.8 tok/s in all
+code, 4 at once: 33.2 tok/s in all
+code, 8 at once: 50.1 tok/s in all
+prose, 1 at once: 11.3 tok/s in all
+prose, 4 at once: 26.7 tok/s in all
+prose, 8 at once: 34.3 tok/s in all
+16 of 16 prompts: one reply at every width
+5f50bb2f2c751878b6a0  run 1, before
+5f50bb2f2c751878b6a0  run 2, after
+5f50bb2f2c751878b6a0  run 3, after
+5f50bb2f2c751878b6a0  run 4, before
+
+UD-Q6_K_XL
+
+before
+code, 1 at once: 12.2 tok/s in all
+code, 4 at once: 25.3 tok/s in all
+code, 8 at once: 37.7 tok/s in all
+prose, 1 at once: 7.0 tok/s in all
+prose, 4 at once: 17.3 tok/s in all
+prose, 8 at once: 22.8 tok/s in all
+16 of 16 prompts: one reply at every width
+after
+code, 1 at once: 20.8 tok/s in all
+code, 4 at once: 37.8 tok/s in all
+code, 8 at once: 52.4 tok/s in all
+prose, 1 at once: 12.4 tok/s in all
+prose, 4 at once: 28.7 tok/s in all
+prose, 8 at once: 33.2 tok/s in all
+16 of 16 prompts: one reply at every width
+after
+code, 1 at once: 21.6 tok/s in all
+code, 4 at once: 38.3 tok/s in all
+code, 8 at once: 52.5 tok/s in all
+prose, 1 at once: 12.4 tok/s in all
+prose, 4 at once: 28.5 tok/s in all
+prose, 8 at once: 34.6 tok/s in all
+16 of 16 prompts: one reply at every width
+before
+code, 1 at once: 12.2 tok/s in all
+code, 4 at once: 25.0 tok/s in all
+code, 8 at once: 38.2 tok/s in all
+prose, 1 at once: 7.0 tok/s in all
+prose, 4 at once: 17.2 tok/s in all
+prose, 8 at once: 22.5 tok/s in all
+16 of 16 prompts: one reply at every width
+ccc63248975563e2c520  run 1, before
+ccc63248975563e2c520  run 2, after
+ccc63248975563e2c520  run 3, after
+ccc63248975563e2c520  run 4, before

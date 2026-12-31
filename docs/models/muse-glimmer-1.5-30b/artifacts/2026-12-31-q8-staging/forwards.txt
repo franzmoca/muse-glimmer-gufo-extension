@@ -1,0 +1,39 @@
+muse_glimmer_draft_probe MODEL DRAFT trace 0, ABBA order, one fresh process per line, ms per forward
+
+Q8_0    before prefill of 2,048 4658.1; rows 1 347.6; rows 8 363.5; rows 16 416.1; rows 32 516.8; draft 56.6
+Q8_0    after  prefill of 2,048 4703.3; rows 1 136.2; rows 8 148.0; rows 16 168.5; rows 32 215.9; draft 23.9
+Q8_0    after  prefill of 2,048 4682.0; rows 1 136.2; rows 8 148.0; rows 16 168.6; rows 32 215.9; draft 23.9
+Q8_0    before prefill of 2,048 4799.4; rows 1 347.6; rows 8 363.4; rows 16 416.0; rows 32 516.6; draft 56.7
+Q4_K_M  before prefill of 2,048 4540.1; rows 1 80.7; rows 8 82.0; rows 16 84.9; rows 32 131.9; draft 13.7
+Q4_K_M  after  prefill of 2,048 4520.1; rows 1 80.3; rows 8 81.9; rows 16 85.0; rows 32 134.1; draft 13.7
+Q4_K_M  after  prefill of 2,048 4621.0; rows 1 80.3; rows 8 82.1; rows 16 85.2; rows 32 135.6; draft 13.7
+Q4_K_M  before prefill of 2,048 4681.5; rows 1 80.8; rows 8 82.2; rows 16 85.4; rows 32 136.3; draft 13.7
+
+UD-Q5_K_XL before prefill of 2,048 4890.3; rows 1 120.1; rows 8 123.4; rows 16 130.3; rows 32 226.1; draft 43.8
+UD-Q5_K_XL after  prefill of 2,048 4933.8; rows 1 100.9; rows 8 104.3; rows 16 109.6; rows 32 203.5; draft 21.0
+UD-Q5_K_XL after  prefill of 2,048 4972.2; rows 1 103.6; rows 8 104.3; rows 16 109.8; rows 32 203.7; draft 21.1
+UD-Q5_K_XL before prefill of 2,048 4962.8; rows 1 120.2; rows 8 123.3; rows 16 130.2; rows 32 226.6; draft 43.8
+
+UD-Q6_K_XL before prefill of 2,048 5188.7; rows 1 224.4; rows 8 233.1; rows 16 260.4; rows 32 393.4; draft 44.6
+UD-Q6_K_XL after  prefill of 2,048 5234.5; rows 1 120.3; rows 8 127.9; rows 16 140.4; rows 32 249.1; draft 21.8
+UD-Q6_K_XL after  prefill of 2,048 5283.5; rows 1 120.4; rows 8 128.1; rows 16 140.5; rows 32 249.9; draft 21.8
+UD-Q6_K_XL before prefill of 2,048 5243.2; rows 1 224.5; rows 8 233.0; rows 16 260.3; rows 32 393.1; draft 44.6
+
+Variants of the staging, Q8_0, in mirrored order, one fresh process per line (parts with one tile / two tiles; consecutive words a lane loads)
+
+2 / 2 parts, 1 word (issue 29)      prefill of 2,048 4742.9; rows 1 138.3; rows 8 153.6; rows 16 173.5; rows 32 268.9; draft 24.6
+2 / 2 parts, 1 word (issue 29)      prefill of 2,048 4767.8; rows 1 138.3; rows 8 153.7; rows 16 173.5; rows 32 269.1; draft 24.7
+2 / 2 parts, 1 word (issue 29)      prefill of 2,048 4771.0; rows 1 139.4; rows 8 153.9; rows 16 173.4; rows 32 269.0; draft 24.7
+2 / 2 parts, 1 word (issue 29)      prefill of 2,048 4695.7; rows 1 138.4; rows 8 153.6; rows 16 173.6; rows 32 268.7; draft 24.7
+2 / 2 parts, 32 lanes read one row  prefill of 2,048 4723.1; rows 1 208.0; rows 8 227.6; rows 16 253.9; rows 32 342.2; draft 35.6
+2 / 2 parts, 32 lanes read one row  prefill of 2,048 4758.9; rows 1 207.7; rows 8 227.5; rows 16 254.2; rows 32 342.5; draft 35.6
+2 / 2 parts, 2 words                prefill of 2,048 4774.8; rows 1 136.1; rows 8 148.0; rows 16 168.6; rows 32 255.1; draft 23.9
+2 / 2 parts, 2 words                prefill of 2,048 4778.8; rows 1 136.1; rows 8 148.1; rows 16 168.9; rows 32 254.8; draft 24.0
+2 / 2 parts, 2 words                prefill of 2,048 4803.5; rows 1 136.7; rows 8 148.6; rows 16 168.7; rows 32 254.6; draft 23.9
+2 / 2 parts, 2 words                prefill of 2,048 4812.8; rows 1 136.2; rows 8 148.2; rows 16 168.6; rows 32 254.9; draft 23.9
+4 / 4 parts, 1 word                 prefill of 2,048 4752.2; rows 1 152.9; rows 8 160.9; rows 16 170.2; rows 32 215.9; draft 24.0
+4 / 4 parts, 1 word                 prefill of 2,048 4798.3; rows 1 153.0; rows 8 161.2; rows 16 170.0; rows 32 216.0; draft 24.1
+4 / 4 parts, 2 words                prefill of 2,048 4735.1; rows 1 165.5; rows 8 164.0; rows 16 177.2; rows 32 222.6; draft 24.8
+4 / 4 parts, 2 words                prefill of 2,048 4647.3; rows 1 165.4; rows 8 163.8; rows 16 176.4; rows 32 222.8; draft 24.7
+2 / 4 parts, 2 words                prefill of 2,048 4757.2; rows 1 136.2; rows 8 148.0; rows 16 168.8; rows 32 222.6; draft 23.9
+2 / 4 parts, 2 words                prefill of 2,048 4742.4; rows 1 136.2; rows 8 148.1; rows 16 168.6; rows 32 222.4; draft 23.9

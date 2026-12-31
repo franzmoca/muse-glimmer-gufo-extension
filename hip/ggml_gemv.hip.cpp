@@ -296,7 +296,8 @@ constexpr std::size_t GgmlUnitBytes(GgmlKind kind) {
 /// One block computes kRowGroup (128) weight rows across 8 waves (16 rows per
 /// wave) x 16 activation rows. For quantized formats, each wave stages its 16
 /// contiguous GroupRows blocks into wave-local LDS via coalesced 32-bit loads
-/// before decoding, eliminating uncoalesced byte-level global reads.
+/// before decoding, eliminating uncoalesced byte-level global reads. Q8_0 is
+/// staged a part of the 256 columns at a time.
 template<GgmlKind K, std::uint32_t kTiles>
 __global__ void __launch_bounds__(kThreads)
     GemvWmmaKernel(GgmlParts parts, std::size_t unit_bytes,
@@ -307,7 +308,16 @@ __global__ void __launch_bounds__(kThreads)
       kGroup + 8;  // 264 halves, bank-conflict free
   constexpr std::size_t kUnit = GgmlUnitBytes(K);
   constexpr bool kStageBlocks = (kUnit <= 272);
-  constexpr std::size_t kWaveWords = kStageBlocks ? (kTile * kUnit + 3) / 4 : 1;
+  // Q8_0 blocks are the largest staged ones: whole, they need so much LDS that
+  // few workgroups fit on a WGP. They are staged in parts, smaller with two
+  // tiles of activations (E30).
+  constexpr bool kInParts = K == GgmlKind::kQ8_0;
+  constexpr std::uint32_t kParts = kTiles == 1 ? 2 : 4;
+  constexpr std::uint32_t kPartWords = kUnit / 4 / kParts;
+  constexpr std::uint32_t kPartSteps = 16 / kParts;
+  constexpr std::size_t kWaveWords = kInParts       ? kTile * kPartWords
+                                     : kStageBlocks ? (kTile * kUnit + 3) / 4
+                                                    : 1;
   __shared__ _Float16 s_x[kTiles * kTile][kStride];
   __shared__ std::uint32_t s_w[kWaves][kWaveWords];
 
@@ -339,7 +349,33 @@ __global__ void __launch_bounds__(kThreads)
     __syncthreads();
 
     const std::uint8_t* blk = nullptr;
-    if constexpr (kStageBlocks) {
+    // The two lanes of a row take turns, `kRun` words each.
+    const auto stage_part = [&](std::uint32_t part) {
+      constexpr std::uint32_t kRun = kTiles == 1 ? 2 : 1;
+      static_assert(!kInParts || kPartWords % kRun == 0);
+      if (wave_rows == 0)
+        return;
+      const auto* const src = reinterpret_cast<const std::uint32_t*>(
+          grp.base + (std::size_t{g} * grp.tall + w_base) * kUnit);
+      std::uint32_t* const dst = s_w[wave];
+      __builtin_amdgcn_wave_barrier();
+      if (live) {
+#pragma unroll
+        for (std::uint32_t i = half * kRun; i < kPartWords; i += 2 * kRun) {
+#pragma unroll
+          for (std::uint32_t j = i; j < i + kRun; ++j)
+            dst[sub * kPartWords + j] =
+                src[(sub * kParts + part) * kPartWords + j];
+        }
+      }
+      __builtin_amdgcn_wave_barrier();
+      if (live)
+        blk = reinterpret_cast<const std::uint8_t*>(dst + sub * kPartWords);
+    };
+    if constexpr (kInParts) {
+      // Staged in the loop below. Without this branch `blk` could also point to
+      // global memory, which makes its loads slower.
+    } else if constexpr (kStageBlocks) {
       if (wave_rows > 0) {
         const std::uint8_t* const src =
             grp.base + (std::size_t{g} * grp.tall + w_base) * kUnit;
@@ -363,10 +399,15 @@ __global__ void __launch_bounds__(kThreads)
 
 #pragma unroll 4
     for (std::uint32_t ks = 0; ks < 16; ++ks) {
+      if constexpr (kInParts) {
+        if (ks % kPartSteps == 0)
+          stage_part(ks / kPartSteps);
+      }
       std::uint32_t h0 = 0, h1 = 0, h2 = 0, h3 = 0;
       if (live) {
         float vals[8];
-        Decode8Block<K>(blk, ks * 16 + half * 8, vals);
+        const std::uint32_t step = kInParts ? ks % kPartSteps : ks;
+        Decode8Block<K>(blk, step * 16 + half * 8, vals);
         h0 = Pack2Half(vals[0], vals[1]);
         h1 = Pack2Half(vals[2], vals[3]);
         h2 = Pack2Half(vals[4], vals[5]);

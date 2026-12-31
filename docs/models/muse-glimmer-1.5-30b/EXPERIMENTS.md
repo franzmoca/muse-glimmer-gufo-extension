@@ -34,6 +34,7 @@ One section per experiment, kept or not. Measurements are on Strix Halo
 | E27 | Prefill kernels unpack weights after they arrive; 8-byte headers for uniform `Q4_K` | 2,048 tokens: `UD-Q4_K_XL` 4,644 → 4,015 ms, `UD-IQ4_XS` 4,710 → 4,173 ms, INT4 2,627 → 2,595 ms; the same bits | retained |
 | E28 | GGUF drafter: rotary pairs of half-split rows, not interleaved ones | accepted drafts as with INT4; served code +50% (`UD-Q4_K_XL`) and +66% (`UD-IQ4_XS`), prose +24% and +25% | retained |
 | E29 | GGUF image encoder: rotary pairs of interleaved rows, not half-split ones | final rows 0.21 from INT4's instead of 1.06; GGUF models see images right | retained |
+| E30 | `Q8_0` blocks staged in parts, so that five workgroups fit on a WGP instead of two or three | `Q8_0`: 16 rows 416 → 169 ms, served 2.3 times as fast; same bits | retained |
 
 ## E1: INT8 activations in the drafter
 
@@ -792,3 +793,74 @@ The files are quantized differently; for scale, transformers in bfloat16 is at 0
 from itself in FP32. `check_serving.py images`, which now takes `--mmproj`, passes
 with both GGUF files ([output](artifacts/2026-12-24-gguf-images/images.txt)).
 `muse_glimmer.gguf` checks the order on a tiny `mmproj` and fails without the fix.
+
+## E30: `Q8_0` blocks staged in parts
+
+December 31, 2026, on the pinned Gufo `6162ae2b`. `Q8_0` tensors were read at a
+third of the speed of the other formats
+([#29](https://github.com/franzmoca/muse-glimmer-gufo-extension/issues/29), which
+also found the cause and the first fix below). No result changes, to the bit.
+
+**Workgroups per WGP.** `GemvWmmaKernel` stages 16 blocks per wave in LDS, and a
+`Q8_0` block is the largest it stages, 272 bytes. By the code objects' metadata a
+workgroup took 43.3 KB with one tile of activations and 51.7 KB with two, so the
+128 KB of a WGP hold three and two. Registers do not limit it (51 and 67 VGPRs).
+The blocks are now staged a part at a time, just before their columns are
+multiplied. That leaves 25.9 and 25.6 KB, and room for five. No trace was taken to
+count them.
+
+`muse_glimmer_draft_probe MODEL DRAFT trace 0` with Unsloth's `Q8_0` and the `Q8_0`
+drafter, mean of two runs or more in mirrored order
+([output](artifacts/2026-12-31-q8-staging/forwards.txt)). A lane loads one or two
+consecutive words at a time:
+
+| Parts, one / two tiles | Words | 1 row | 16 rows | 32 rows | Draft |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Whole blocks | | 347.6 ms | 416.1 ms | 516.7 ms | 56.7 ms |
+| 2 / 2, as in #29 | 1 | 138.6 ms | 173.5 ms | 268.9 ms | 24.7 ms |
+| 2 / 2 | 2 | 136.3 ms | 168.7 ms | 254.9 ms | 23.9 ms |
+| 4 / 4 | 1 | 153.0 ms | 170.1 ms | 216.0 ms | 24.1 ms |
+| 4 / 4 | 2 | 165.5 ms | 176.8 ms | 222.7 ms | 24.8 ms |
+| **2 / 4** | **2 / 1** | **136.2 ms** | **168.6 ms** | **215.9 ms** | **23.9 ms** |
+
+With two tiles, halves still take 34.3 KB, which lets only three workgroups in.
+Two that did not help: 32 lanes that read one row together, as whole blocks are
+read (16 rows: 254 ms), and `amdgpu_num_vgpr(192)` (no change).
+
+Prefill has its own kernel and is as before (4.7 s for 2,048 tokens). `Q4_K_M`, as
+another format, stays within 1% up to 16 rows and in the draft; its 32 rows vary by
+3% in both builds.
+
+`tools/bench_batch.py` with DFlash2, 128 tokens, ABBA, mean of two runs per arm,
+tok/s of all requests. All replies are the same
+([output](artifacts/2026-12-31-q8-staging/served.txt)):
+
+| At once | Code | Prose |
+| ---: | ---: | ---: |
+| 1 | 8.6 → 20.1 | 5.2 → 12.2 |
+| 4 | 19.3 → 41.3 | 12.3 → 27.6 |
+| 8 | 31.4 → 58.1 | 17.1 → 35.0 |
+
+Unsloth's `UD-Q5_K_XL` and `UD-Q6_K_XL` hold some `Q8_0` tensors and gain too, measured
+the same way with the same `Q8_0` drafter, which is part of the gain. Their replies are
+the same as well, and prefill is within 1%:
+
+| | `UD-Q5_K_XL` | `UD-Q6_K_XL` |
+| --- | ---: | ---: |
+| 1 row | 120.2 → 102.2 ms | 224.4 → 120.3 ms |
+| 16 rows | 130.2 → 109.7 ms | 260.4 → 140.4 ms |
+| 32 rows | 226.3 → 203.6 ms | 393.2 → 249.5 ms |
+| Draft | 43.8 → 21.1 ms | 44.6 → 21.8 ms |
+| Code, 1 at once | 21.8 → 28.1 tok/s | 12.2 → 21.2 tok/s |
+| Code, 4 at once | 33.3 → 41.8 tok/s | 25.1 → 38.0 tok/s |
+| Code, 8 at once | 49.6 → 56.7 tok/s | 38.0 → 52.5 tok/s |
+| Prose, 1 at once | 11.2 → 14.6 tok/s | 7.0 → 12.4 tok/s |
+| Prose, 4 at once | 26.4 → 35.3 tok/s | 17.2 → 28.6 tok/s |
+| Prose, 8 at once | 34.3 → 39.5 tok/s | 22.6 → 33.9 tok/s |
+
+The logits of 1,024 tokens have the same hash before and after with all three files, in
+prompt passes and as in decoding, and no width changes a result
+([output](artifacts/2026-12-31-q8-staging/checks.txt)). `muse_glimmer.gguf_gpu`
+fails when a wrong part is staged. `tools/check_serving.py long` finds all eleven codes
+at 16,151, 63,524, 126,882 and 247,443 tokens and answers its other questions right
+([output](artifacts/2026-12-31-q8-staging/serving.txt)).

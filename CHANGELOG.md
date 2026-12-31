@@ -11,6 +11,13 @@ Notable user-facing changes are recorded here. Versions follow `version` in
   converter can name it. Only `inkling2`, the name in Unsloth's files, was
   accepted ([#25](https://github.com/franzmoca/muse-glimmer-gufo-extension/issues/25)).
 
+### Performance
+
+* **gguf:** `Q8_0` files decode more than twice as fast: with DFlash2, 20.1 tokens
+  per second instead of 8.6 for code and 12.2 instead of 5.2 for prose. Results are
+  the same, to the bit
+  ([#29](https://github.com/franzmoca/muse-glimmer-gufo-extension/issues/29)).
+
 ## 0.6.1 (2026-12-24)
 
 Built on Gufo `v0.44.0` (`6162ae2`, API 0.3.122); needs extension API 0.3.116
